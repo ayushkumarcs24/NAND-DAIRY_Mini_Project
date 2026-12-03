@@ -8,7 +8,7 @@ const JWT_SECRET = process.env.JWT_SECRET as string;
 
 router.post('/login', async (req: Request, res: Response): Promise<void> => {
     try {
-        const { mobile_number, password } = req.body;
+        const { mobile_number, password, portal } = req.body;
 
         if (!mobile_number || !password) {
             res.status(400).json({ error: 'Mobile number and password are required.' });
@@ -31,6 +31,12 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
 
         if (!isMatch) {
             res.status(401).json({ error: 'Invalid credentials.' });
+            return;
+        }
+
+        // Each role has its own sign-in page; an account only opens its own.
+        if (portal && portal !== user.role) {
+            res.status(403).json({ error: 'This account cannot sign in here. Choose your own role.' });
             return;
         }
 

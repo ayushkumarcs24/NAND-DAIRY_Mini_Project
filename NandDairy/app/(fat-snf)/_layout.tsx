@@ -1,9 +1,5 @@
-import { Stack } from 'expo-router';
+import Shell from '../../components/Shell';
 
 export default function FatSnfLayout() {
-  return (
-    <Stack>
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-    </Stack>
-  );
+  return <Shell role="Quality Testing" items={[{ href: '/(fat-snf)', label: 'Testing', icon: 'flask' }]} />;
 }

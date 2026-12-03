@@ -1,49 +1,20 @@
-// NAND FRESH — Stitch Design System Tokens
-// Source: Stitch project/4420911275936000658
-// primary: #4143d5, surface: #fcf8ff, Inter font, round-8
+import { Platform } from 'react-native';
 
+// Colours follow the maroon, gold and cream of the Nand Dairy price list.
 export const C = {
-  // ── Backgrounds (from Stitch surface hierarchy)
-  bg:           '#fcf8ff',   // surface
-  bgDim:        '#dbd8e5',   // surface-dim
-  white:        '#ffffff',   // surface-container-lowest
-  surfaceLow:   '#f5f2fe',   // surface-container-low
-  surface:      '#efecf9',   // surface-container
-  surfaceHigh:  '#e9e6f3',   // surface-container-high
-  inputFill:    '#e4e1ed',   // surface-container-highest / surface-variant
-  border:       '#c6c5d7',   // outline-variant
+  bg: '#F8F5EF', white: '#FFFFFF', soft: '#F3EEE4', border: '#EAE3D6',
+  text: '#241C1A', muted: '#6F645F', faint: '#A0958E',
+  primary: '#7A1230', primaryDark: '#4A0A1D', primarySoft: '#F6E7EA',
+  gold: '#C2902F', goldSoft: '#FBF1DC',
+  success: '#1F7A4D', successSoft: '#E5F3EB',
+  warning: '#9A6200', warningSoft: '#FBF0D8',
+  danger: '#B3261E', dangerSoft: '#FBE9E7',
+  teal: '#1D7A8C',
+};
 
-  // ── Text (Stitch on-surface tokens)
-  textPri:      '#1b1b23',   // on-surface
-  textSec:      '#464555',   // on-surface-variant
-  textTer:      '#767586',   // outline
+export const SERIF = Platform.select({ web: 'Georgia, "Times New Roman", serif', ios: 'Georgia', default: 'serif' });
 
-  // ── Primary — Indigo (Stitch primary)
-  primary:      '#4143d5',   // primary
-  primaryCon:   '#5b5fef',   // primary-container
-  primaryFixed: '#e1e0ff',   // primary-fixed
-  primaryLight: '#e1e0ff',
-
-  // ── Role accent colors (category-specific from prompt)
-  teal:         '#00897B',   // Milk Collection
-  coral:        '#F4511E',   // FAT/SNF Testing
-  blue:         '#1E88E5',   // Reports
-  purple:       '#8E24AA',   // Distributor
-  morning:      '#FF9500',   // morning shift
-  evening:      '#5856D6',   // evening shift
-
-  // ── Tertiary (warm orange from Stitch)
-  tertiary:     '#904400',
-  tertiaryCon:  '#b55700',
-
-  // ── Status
-  success:      '#1A9C4E',
-  successBg:    '#E8F8EF',
-  warning:      '#C77700',
-  warningBg:    '#FFF8E0',
-  error:        '#ba1a1a',   // Stitch error
-  errorBg:      '#ffdad6',   // Stitch error-container
-
-  // ── Legacy aliases (keep so old screens don't break)
-  surfaceVar:   '#e4e1ed',
+export const shadow = {
+  shadowColor: '#4A2A10', shadowOpacity: 0.07, shadowRadius: 16,
+  shadowOffset: { width: 0, height: 4 }, elevation: 2,
 };

@@ -1,10 +1,5 @@
-import { Stack } from 'expo-router';
+import Shell from '../../components/Shell';
 
 export default function ReportLayout() {
-  return (
-    <Stack>
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="forecast" options={{ headerShown: false }} />
-    </Stack>
-  );
+  return <Shell role="Reports" items={[{ href: '/(report)', label: 'Reports', icon: 'file-chart' }]} />;
 }

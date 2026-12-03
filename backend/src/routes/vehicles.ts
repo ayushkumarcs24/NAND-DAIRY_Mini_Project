@@ -11,7 +11,7 @@ router.use(authenticateToken);
 router.get('/', async (req: AuthRequest, res: Response) => {
     try {
         const result = await pool.query(
-            `SELECT v.id, v.vehicle_number, v.created_at,
+            `SELECT v.id, v.vehicle_number, v.vehicle_name, v.driver_name, v.created_at,
                     COALESCE(
                         JSON_AGG(
                             JSON_BUILD_OBJECT(
@@ -25,7 +25,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
              FROM vehicles v
              LEFT JOIN vehicle_samiti_mappings vsm ON v.id = vsm.vehicle_id
              LEFT JOIN samitis s ON vsm.samiti_id = s.id
-             GROUP BY v.id, v.vehicle_number, v.created_at
+             GROUP BY v.id
              ORDER BY v.vehicle_number ASC`
         );
         res.json(result.rows);
@@ -36,17 +36,43 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 
 // POST create a new vehicle (Admin only)
 router.post('/', requireRole(['admin']), async (req: AuthRequest, res: Response) => {
-    const { vehicle_number } = req.body;
+    const { vehicle_number, vehicle_name, driver_name } = req.body;
     if (!vehicle_number) {
         res.status(400).json({ error: 'vehicle_number is required.' });
         return;
     }
     try {
         const result = await pool.query(
-            `INSERT INTO vehicles (vehicle_number) VALUES ($1) RETURNING *`,
-            [vehicle_number]
+            `INSERT INTO vehicles (vehicle_number, vehicle_name, driver_name) VALUES ($1, $2, $3) RETURNING *`,
+            [vehicle_number, vehicle_name || null, driver_name || null]
         );
         res.status(201).json(result.rows[0]);
+    } catch (error: any) {
+        if (error.code === '23505') {
+            res.status(400).json({ error: 'Vehicle number already exists.' });
+        } else {
+            res.status(500).json({ error: 'Database error' });
+        }
+    }
+});
+
+// PUT rename a vehicle or change its number / driver (Admin only)
+router.put('/:id', requireRole(['admin']), async (req: AuthRequest, res: Response) => {
+    const { vehicle_number, vehicle_name, driver_name } = req.body;
+    if (!vehicle_number) {
+        res.status(400).json({ error: 'vehicle_number is required.' });
+        return;
+    }
+    try {
+        const result = await pool.query(
+            `UPDATE vehicles SET vehicle_number=$1, vehicle_name=$2, driver_name=$3 WHERE id=$4 RETURNING *`,
+            [vehicle_number, vehicle_name || null, driver_name || null, req.params.id]
+        );
+        if (result.rows.length === 0) {
+            res.status(404).json({ error: 'Vehicle not found.' });
+            return;
+        }
+        res.json(result.rows[0]);
     } catch (error: any) {
         if (error.code === '23505') {
             res.status(400).json({ error: 'Vehicle number already exists.' });

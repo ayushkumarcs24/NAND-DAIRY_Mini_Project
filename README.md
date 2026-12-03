@@ -4,13 +4,14 @@ Copied from the phone app. The original `NAND DAIRY` folder is not changed.
 
 **Data:** adapted from another dairy, with illustrative Samastipur (Bihar) samiti names. See `ml/DATA_NOTE.md`.
 
-## What is different from the app
-- Browser login storage and browser confirmation pop-ups.
-- Phone layout centred on wide screens.
-- Milk collection forecast screen (admin and report users).
-- Reports open on the latest day that has entries.
-- No default login secret or admin password; FAT/SNF/rate must be numbers.
-- Order due date shown as a readable date.
+## What is in the website
+- A separate sign-in for each role: `/login?role=admin`, `milk-entry`, `fat-snf`, `report`, `distributor`.
+  The admin creates the accounts under Staff.
+- 44 Anmol products with photos, distributor rate and MRP (`backend/data/products.json`).
+  Rates: rate chart dated 30-11-2026; the 500 ml and 150 ml milk come from the 25-05-2026 price lists.
+- Vehicles with name, registration number and driver (admin edits them under Vehicles).
+- Admin only: milk quantity, milk price and product sales forecasts, and a sales report from real orders.
+- The server adds the new database columns and any missing products when it starts. It does not delete data.
 
 ## Run on your Mac (needs Node 18+ and PostgreSQL)
 Backend:
@@ -41,7 +42,7 @@ Do not use the phone app's database or backend for this website.
 ## Rebuild the forecast
 
     pip install -r ml/requirements.txt
-    python ml/forecast.py ml/daily_collection.csv backend/data/forecast.json
+    python ml/forecast.py ml/daily_collection.csv backend/data/forecast.json data/samiti_shift_entries.csv backend/data/price_forecast.json
 
 ## Sales forecast
 The product sales shown are SIMULATED. Say so in the report and PPT. To use real sales,

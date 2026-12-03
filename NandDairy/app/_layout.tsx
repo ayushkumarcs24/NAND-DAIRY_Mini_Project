@@ -1,55 +1,45 @@
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { PaperProvider } from 'react-native-paper';
-import { AuthProvider, useAuth } from '../context/AuthContext';
-import { C } from '../constants/Theme';
 import { useEffect } from 'react';
 import { View, ActivityIndicator } from 'react-native';
+import { AuthProvider, useAuth } from '../context/AuthContext';
+import { ToastProvider } from '../components/ui';
+import { C } from '../constants/Theme';
+
+const HOME: Record<string, string> = {
+  admin: '/(admin)/overview',
+  'milk-entry': '/(milk-entry)',
+  'fat-snf': '/(fat-snf)',
+  report: '/(report)',
+  distributor: '/(distributor)',
+};
 
 const InitialLayout = () => {
   const { userToken, userRole, isLoading } = useAuth();
-  const segments = useSegments();
+  const segments = useSegments() as string[];
   const router = useRouter();
 
+  const signedIn = !!userToken && !!HOME[userRole];
+  // Every role has its own folder; nobody is shown another role's pages.
+  const allowed = signedIn ? segments[0] === `(${userRole})` : segments[0] === '(auth)';
+
   useEffect(() => {
-    if (isLoading) return;
-
-    const inAuthGroup = segments[0] === '(auth)';
-
-    if (!userToken && !inAuthGroup) {
-      // Redirect to login if user is not authenticated and not already in auth
-      router.replace('/(auth)/login');
-    } else if (userToken && inAuthGroup) {
-      // Redirect based on role
-      if (userRole === 'admin') {
-         router.replace('/(admin)/accountants');
-      } else if (userRole === 'milk-entry') {
-         router.replace('/(milk-entry)');
-      } else if (userRole === 'fat-snf') {
-         router.replace('/(fat-snf)');
-      } else if (userRole === 'report') {
-         router.replace('/(report)');
-      } else if (userRole === 'distributor') {
-         router.replace('/(distributor)');
-      } else {
-         router.replace('/(auth)/login'); // Fallback
-      }
-    }
-  }, [userToken, userRole, isLoading, segments]);
+    if (isLoading || allowed) return;
+    router.replace((signedIn ? HOME[userRole] : '/(auth)/login') as any);
+  }, [isLoading, allowed, signedIn, userRole, segments.join('/')]);
 
   if (isLoading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#fcf8ff' }}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: C.bg }}>
         <ActivityIndicator size="large" color={C.primary} />
       </View>
     );
   }
 
-  // On wide screens keep the phone layout in a centred column
   return (
-    <View style={{ flex: 1, alignItems: 'center', backgroundColor: '#e9e6f3' }}>
-      <View style={{ flex: 1, width: '100%', maxWidth: 720, backgroundColor: C.bg }}>
-        <Slot />
-      </View>
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <Slot />
+      {!allowed && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.bg }} />}
     </View>
   );
 };
@@ -58,7 +48,9 @@ export default function RootLayout() {
   return (
     <PaperProvider>
       <AuthProvider>
-        <InitialLayout />
+        <ToastProvider>
+          <InitialLayout />
+        </ToastProvider>
       </AuthProvider>
     </PaperProvider>
   );

@@ -1,9 +1,5 @@
-import { Stack } from 'expo-router';
+import Shell from '../../components/Shell';
 
 export default function MilkEntryLayout() {
-  return (
-    <Stack>
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-    </Stack>
-  );
+  return <Shell role="Milk Collection" items={[{ href: '/(milk-entry)', label: 'Collection', icon: 'truck' }]} />;
 }

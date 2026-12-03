@@ -45,14 +45,15 @@ router.post('/', requireRole(['admin', 'milk-entry']), async (req: AuthRequest, 
 // Returns today's entries, optionally filtered by ?shift=morning|evening
 router.get('/today', async (req: AuthRequest, res: Response) => {
     try {
-        const { shift } = req.query;
+        const { shift, date } = req.query;
+        const day = /^\d{4}-\d{2}-\d{2}$/.test(String(date)) ? String(date) : null;
         let query = `
             SELECT m.id, m.shift, m.milk_quantity_liters, m.entry_date, m.created_at,
                    s.name as samiti_name, s.code_4digit
             FROM milk_entries m
             JOIN samitis s ON m.samiti_id = s.id
-            WHERE m.entry_date = CURRENT_DATE`;
-        const params: any[] = [];
+            WHERE m.entry_date = COALESCE($1::date, CURRENT_DATE)`;
+        const params: any[] = [day];
 
         if (shift) {
             params.push(shift);
