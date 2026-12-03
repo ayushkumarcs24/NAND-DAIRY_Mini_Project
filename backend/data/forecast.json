@@ -1,0 +1,515 @@
+{
+ "data_note": "Adapted data from another dairy; not Nand Dairy's own records.",
+ "last_data_date": "2026-10-31",
+ "sarimax_order": [
+  2,
+  1,
+  1
+ ],
+ "test_days": 84,
+ "horizon_days": 14,
+ "metrics": {
+  "Last week repeated": {
+   "MAE": 137.0,
+   "RMSE": 165.9,
+   "MAPE": 3.76
+  },
+  "7-day average": {
+   "MAE": 120.0,
+   "RMSE": 147.4,
+   "MAPE": 3.29
+  },
+  "SARIMAX": {
+   "MAE": 104.5,
+   "RMSE": 129.3,
+   "MAPE": 2.87
+  },
+  "SARIMAX + XGBoost": {
+   "MAE": 105.9,
+   "RMSE": 131.1,
+   "MAPE": 2.91
+  }
+ },
+ "best_method": "SARIMAX",
+ "assumption": "Future dates assume no wedding season or festival effect.",
+ "forecast": [
+  {
+   "date": "2026-11-01",
+   "value": 3633.1
+  },
+  {
+   "date": "2026-11-02",
+   "value": 3631.5
+  },
+  {
+   "date": "2026-11-03",
+   "value": 3631.4
+  },
+  {
+   "date": "2026-11-04",
+   "value": 3630.1
+  },
+  {
+   "date": "2026-11-05",
+   "value": 3630.7
+  },
+  {
+   "date": "2026-11-06",
+   "value": 3631.4
+  },
+  {
+   "date": "2026-11-07",
+   "value": 3631.0
+  },
+  {
+   "date": "2026-11-08",
+   "value": 3631.0
+  },
+  {
+   "date": "2026-11-09",
+   "value": 3630.9
+  },
+  {
+   "date": "2026-11-10",
+   "value": 3630.9
+  },
+  {
+   "date": "2026-11-11",
+   "value": 3631.1
+  },
+  {
+   "date": "2026-11-12",
+   "value": 3631.0
+  },
+  {
+   "date": "2026-11-13",
+   "value": 3630.9
+  },
+  {
+   "date": "2026-11-14",
+   "value": 3631.0
+  }
+ ],
+ "backtest": [
+  {
+   "date": "2026-08-09",
+   "actual": 3674.3,
+   "predicted": 3637.3
+  },
+  {
+   "date": "2026-08-10",
+   "actual": 3756.3,
+   "predicted": 3632.2
+  },
+  {
+   "date": "2026-08-11",
+   "actual": 3600.7,
+   "predicted": 3633.6
+  },
+  {
+   "date": "2026-08-12",
+   "actual": 3621.7,
+   "predicted": 3633.5
+  },
+  {
+   "date": "2026-08-13",
+   "actual": 3589.7,
+   "predicted": 3634.3
+  },
+  {
+   "date": "2026-08-14",
+   "actual": 3412.6,
+   "predicted": 3634.4
+  },
+  {
+   "date": "2026-08-15",
+   "actual": 3574.7,
+   "predicted": 3633.2
+  },
+  {
+   "date": "2026-08-16",
+   "actual": 3426.0,
+   "predicted": 3633.8
+  },
+  {
+   "date": "2026-08-17",
+   "actual": 3438.8,
+   "predicted": 3633.8
+  },
+  {
+   "date": "2026-08-18",
+   "actual": 3342.1,
+   "predicted": 3633.7
+  },
+  {
+   "date": "2026-08-19",
+   "actual": 3460.2,
+   "predicted": 3633.8
+  },
+  {
+   "date": "2026-08-20",
+   "actual": 3662.6,
+   "predicted": 3633.6
+  },
+  {
+   "date": "2026-08-21",
+   "actual": 3492.9,
+   "predicted": 3633.6
+  },
+  {
+   "date": "2026-08-22",
+   "actual": 3563.3,
+   "predicted": 3633.8
+  },
+  {
+   "date": "2026-08-23",
+   "actual": 3558.0,
+   "predicted": 3534.6
+  },
+  {
+   "date": "2026-08-24",
+   "actual": 3663.8,
+   "predicted": 3534.9
+  },
+  {
+   "date": "2026-08-25",
+   "actual": 3597.6,
+   "predicted": 3532.8
+  },
+  {
+   "date": "2026-08-26",
+   "actual": 3478.2,
+   "predicted": 3534.4
+  },
+  {
+   "date": "2026-08-27",
+   "actual": 3511.0,
+   "predicted": 3537.1
+  },
+  {
+   "date": "2026-08-28",
+   "actual": 3340.8,
+   "predicted": 3535.1
+  },
+  {
+   "date": "2026-08-29",
+   "actual": 3387.5,
+   "predicted": 3535.8
+  },
+  {
+   "date": "2026-08-30",
+   "actual": 3445.3,
+   "predicted": 3535.7
+  },
+  {
+   "date": "2026-08-31",
+   "actual": 3604.9,
+   "predicted": 3535.7
+  },
+  {
+   "date": "2026-09-01",
+   "actual": 3596.6,
+   "predicted": 3535.9
+  },
+  {
+   "date": "2026-09-02",
+   "actual": 3709.4,
+   "predicted": 3535.6
+  },
+  {
+   "date": "2026-09-03",
+   "actual": 3522.5,
+   "predicted": 3535.2
+  },
+  {
+   "date": "2026-09-04",
+   "actual": 3588.1,
+   "predicted": 3535.5
+  },
+  {
+   "date": "2026-09-05",
+   "actual": 3725.2,
+   "predicted": 3535.4
+  },
+  {
+   "date": "2026-09-06",
+   "actual": 3708.1,
+   "predicted": 3650.6
+  },
+  {
+   "date": "2026-09-07",
+   "actual": 3635.8,
+   "predicted": 3650.3
+  },
+  {
+   "date": "2026-09-08",
+   "actual": 3749.0,
+   "predicted": 3643.4
+  },
+  {
+   "date": "2026-09-09",
+   "actual": 3777.9,
+   "predicted": 3644.0
+  },
+  {
+   "date": "2026-09-10",
+   "actual": 3760.4,
+   "predicted": 3640.4
+  },
+  {
+   "date": "2026-09-11",
+   "actual": 3894.3,
+   "predicted": 3641.5
+  },
+  {
+   "date": "2026-09-12",
+   "actual": 3797.8,
+   "predicted": 3643.3
+  },
+  {
+   "date": "2026-09-13",
+   "actual": 3879.9,
+   "predicted": 3642.0
+  },
+  {
+   "date": "2026-09-14",
+   "actual": 3847.9,
+   "predicted": 3641.6
+  },
+  {
+   "date": "2026-09-15",
+   "actual": 3781.0,
+   "predicted": 3641.4
+  },
+  {
+   "date": "2026-09-16",
+   "actual": 3903.9,
+   "predicted": 3641.1
+  },
+  {
+   "date": "2026-09-17",
+   "actual": 3866.2,
+   "predicted": 3641.5
+  },
+  {
+   "date": "2026-09-18",
+   "actual": 3865.1,
+   "predicted": 3641.3
+  },
+  {
+   "date": "2026-09-19",
+   "actual": 3762.3,
+   "predicted": 3641.0
+  },
+  {
+   "date": "2026-09-20",
+   "actual": 3683.9,
+   "predicted": 3812.5
+  },
+  {
+   "date": "2026-09-21",
+   "actual": 3764.2,
+   "predicted": 3812.7
+  },
+  {
+   "date": "2026-09-22",
+   "actual": 3524.6,
+   "predicted": 3813.9
+  },
+  {
+   "date": "2026-09-23",
+   "actual": 3704.0,
+   "predicted": 3816.1
+  },
+  {
+   "date": "2026-09-24",
+   "actual": 3611.6,
+   "predicted": 3815.7
+  },
+  {
+   "date": "2026-09-25",
+   "actual": 3695.0,
+   "predicted": 3815.4
+  },
+  {
+   "date": "2026-09-26",
+   "actual": 3589.0,
+   "predicted": 3814.1
+  },
+  {
+   "date": "2026-09-27",
+   "actual": 3689.1,
+   "predicted": 3814.6
+  },
+  {
+   "date": "2026-09-28",
+   "actual": 3873.7,
+   "predicted": 3814.7
+  },
+  {
+   "date": "2026-09-29",
+   "actual": 3833.7,
+   "predicted": 3814.9
+  },
+  {
+   "date": "2026-09-30",
+   "actual": 3671.4,
+   "predicted": 3814.6
+  },
+  {
+   "date": "2026-10-01",
+   "actual": 3810.2,
+   "predicted": 3814.7
+  },
+  {
+   "date": "2026-10-02",
+   "actual": 3659.0,
+   "predicted": 3814.8
+  },
+  {
+   "date": "2026-10-03",
+   "actual": 3549.4,
+   "predicted": 3815.0
+  },
+  {
+   "date": "2026-10-04",
+   "actual": 3751.8,
+   "predicted": 3630.5
+  },
+  {
+   "date": "2026-10-05",
+   "actual": 3690.2,
+   "predicted": 3638.3
+  },
+  {
+   "date": "2026-10-06",
+   "actual": 3771.1,
+   "predicted": 3646.6
+  },
+  {
+   "date": "2026-10-07",
+   "actual": 3706.6,
+   "predicted": 3644.7
+  },
+  {
+   "date": "2026-10-08",
+   "actual": 3621.8,
+   "predicted": 3649.0
+  },
+  {
+   "date": "2026-10-09",
+   "actual": 3601.2,
+   "predicted": 3645.9
+  },
+  {
+   "date": "2026-10-10",
+   "actual": 3678.8,
+   "predicted": 3644.2
+  },
+  {
+   "date": "2026-10-11",
+   "actual": 3619.8,
+   "predicted": 3645.5
+  },
+  {
+   "date": "2026-10-12",
+   "actual": 3709.4,
+   "predicted": 3645.1
+  },
+  {
+   "date": "2026-10-13",
+   "actual": 3644.9,
+   "predicted": 3645.2
+  },
+  {
+   "date": "2026-10-14",
+   "actual": 3514.4,
+   "predicted": 3645.9
+  },
+  {
+   "date": "2026-10-15",
+   "actual": 3606.7,
+   "predicted": 3645.4
+  },
+  {
+   "date": "2026-10-16",
+   "actual": 3581.5,
+   "predicted": 3646.0
+  },
+  {
+   "date": "2026-10-17",
+   "actual": 3572.9,
+   "predicted": 3646.3
+  },
+  {
+   "date": "2026-10-18",
+   "actual": 3589.2,
+   "predicted": 3583.4
+  },
+  {
+   "date": "2026-10-19",
+   "actual": 3534.6,
+   "predicted": 3586.1
+  },
+  {
+   "date": "2026-10-20",
+   "actual": 3677.0,
+   "predicted": 3585.9
+  },
+  {
+   "date": "2026-10-21",
+   "actual": 3659.5,
+   "predicted": 3584.2
+  },
+  {
+   "date": "2026-10-22",
+   "actual": 3666.3,
+   "predicted": 3586.1
+  },
+  {
+   "date": "2026-10-23",
+   "actual": 3593.3,
+   "predicted": 3585.7
+  },
+  {
+   "date": "2026-10-24",
+   "actual": 3546.0,
+   "predicted": 3585.3
+  },
+  {
+   "date": "2026-10-25",
+   "actual": 3607.5,
+   "predicted": 3585.7
+  },
+  {
+   "date": "2026-10-26",
+   "actual": 3709.3,
+   "predicted": 3585.5
+  },
+  {
+   "date": "2026-10-27",
+   "actual": 3684.9,
+   "predicted": 3585.7
+  },
+  {
+   "date": "2026-10-28",
+   "actual": 3504.1,
+   "predicted": 3586.0
+  },
+  {
+   "date": "2026-10-29",
+   "actual": 3593.3,
+   "predicted": 3585.7
+  },
+  {
+   "date": "2026-10-30",
+   "actual": 3696.1,
+   "predicted": 3585.8
+  },
+  {
+   "date": "2026-10-31",
+   "actual": 3621.8,
+   "predicted": 3585.9
+  }
+ ]
+}
