@@ -1,20 +1,11 @@
-import { Platform } from 'react-native';
-
-// Colours follow the maroon, gold and cream of the Nand Dairy price list.
+// Neutral surfaces with the Nand Dairy maroon used only for actions and the current page.
 export const C = {
-  bg: '#F8F5EF', white: '#FFFFFF', soft: '#F3EEE4', border: '#EAE3D6',
-  text: '#241C1A', muted: '#6F645F', faint: '#A0958E',
-  primary: '#7A1230', primaryDark: '#4A0A1D', primarySoft: '#F6E7EA',
-  gold: '#C2902F', goldSoft: '#FBF1DC',
-  success: '#1F7A4D', successSoft: '#E5F3EB',
-  warning: '#9A6200', warningSoft: '#FBF0D8',
-  danger: '#B3261E', dangerSoft: '#FBE9E7',
-  teal: '#1D7A8C',
+  bg: '#F7F8FA', white: '#FFFFFF', soft: '#F2F4F7', head: '#F9FAFB', border: '#E4E7EC', strong: '#D0D5DD',
+  text: '#101828', body: '#344054', muted: '#667085', faint: '#98A2B3',
+  primary: '#7A1230', primarySoft: '#FAF0F2',
+  success: '#067647', successSoft: '#ECFDF3',
+  warning: '#B54708', warningSoft: '#FFFAEB',
+  danger: '#B42318', dangerSoft: '#FEF3F2',
+  teal: '#0E7490', gold: '#B7791F', grey: '#98A2B3',
 };
-
-export const SERIF = Platform.select({ web: 'Georgia, "Times New Roman", serif', ios: 'Georgia', default: 'serif' });
-
-export const shadow = {
-  shadowColor: '#4A2A10', shadowOpacity: 0.07, shadowRadius: 16,
-  shadowOffset: { width: 0, height: 4 }, elevation: 2,
-};
+export const R = { control: 8, card: 10 };

@@ -1,5 +1,6 @@
 import Shell from '../../components/Shell';
+import { Flask } from '../../components/icons';
 
 export default function FatSnfLayout() {
-  return <Shell role="Quality Testing" items={[{ href: '/(fat-snf)', label: 'Testing', icon: 'flask' }]} />;
+  return <Shell role="Quality testing" items={[{ href: '/(fat-snf)', label: 'Testing', icon: Flask }]} />;
 }

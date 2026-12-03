@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text } from 'react-native';
 import api from '../services/api';
 import { C } from '../constants/Theme';
-import { Badge, Button, Card, Chips, Empty, Loading, Page, Row, Sheet, Table, s, useToast } from './ui';
+import { Badge, Button, Card, Loading, Page, Row, Segmented, Sheet, Table, s, useToast } from './ui';
 import { confirmAction } from '../utils/confirm';
 import { errMsg, fmtDate, money, num } from '../utils/format';
 
-const TONE = { paid: 'success', pending: 'warning', overdue: 'danger' } as const;
-const NAME = { paid: 'Paid', pending: 'Pending', overdue: 'Overdue' } as const;
+const TONE: Record<string, 'success' | 'warning' | 'danger'> = { paid: 'success', pending: 'warning', overdue: 'danger' };
+const NAME: Record<string, string> = { paid: 'Paid', pending: 'Pending', overdue: 'Overdue' };
 
 // Used by both the admin (can mark paid) and the distributor (own orders only)
 export default function Orders({ admin }: { admin?: boolean }) {
@@ -37,42 +37,41 @@ export default function Orders({ admin }: { admin?: boolean }) {
   const list = (orders || []).filter(o => filter === 'all' || o.status === filter);
 
   return (
-    <Page title={admin ? 'Distributor orders' : 'My orders'} subtitle="Payment is due one day after the order.">
-      <Chips value={filter} onChange={setFilter} options={[
+    <Page title={admin ? 'Orders' : 'My orders'} subtitle={admin ? undefined : 'Payment is due one day after the order.'}>
+      <Segmented value={filter} onChange={setFilter} options={[
         { value: 'all', label: 'All' }, { value: 'pending', label: 'Pending' },
         { value: 'overdue', label: 'Overdue' }, { value: 'paid', label: 'Paid' },
       ]} />
-      {!orders ? <Loading /> : !list.length ? <Card><Empty icon="receipt" text="No orders here." /></Card> : list.map(o => (
-        <Pressable key={o.id} onPress={() => view(o)}>
-          <Card>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <View style={{ gap: 4, flexShrink: 1 }}>
-                <Row>
-                  <Text style={s.cardTitle}>Order #{o.id}</Text>
-                  <Badge tone={TONE[o.status as keyof typeof TONE]} label={NAME[o.status as keyof typeof NAME]} />
-                </Row>
-                {admin && <Text style={s.td}>{o.distributor_name} · {o.distributor_mobile}</Text>}
-                <Text style={s.hint}>
-                  Placed {fmtDate(o.created_at)} · {o.paid_at ? `Paid ${fmtDate(o.paid_at)}` : `Due ${fmtDate(o.due_date)}`}
-                </Text>
-              </View>
-              <Row>
-                <Text style={[s.statValue, { fontSize: 20 }]}>{money(o.total_amount)}</Text>
-                {admin && o.status !== 'paid' && <Button small label="Mark paid" onPress={() => markPaid(o.id)} />}
-              </Row>
-            </Row>
-          </Card>
-        </Pressable>
-      ))}
+      {!orders ? <Loading /> : (
+        <Card flush>
+          <Table rows={list} onRow={view} minWidth={admin ? 760 : 520} empty="No orders here." columns={[
+            { title: 'Order', flex: 0.7, render: o => <Text style={s.strong}>#{o.id}</Text> },
+            ...(admin ? [{ title: 'Distributor', flex: 1.6, render: (o: any) => o.distributor_name }] : []),
+            { title: 'Placed', render: o => fmtDate(o.created_at) },
+            { title: 'Due', render: o => fmtDate(o.due_date) },
+            { title: 'Status', render: o => <Badge tone={TONE[o.status]} label={NAME[o.status]} /> },
+            { title: 'Amount', right: true, render: o => money(o.total_amount) },
+            ...(admin ? [{ title: 'Action', right: true, render: (o: any) => o.status === 'paid'
+              ? <Text style={s.hint}>Paid {fmtDate(o.paid_at, false)}</Text>
+              : <Button small kind="secondary" label="Mark paid" onPress={() => markPaid(o.id)} /> }] : []),
+          ]} />
+        </Card>
+      )}
 
       <Sheet visible={!!open} title={`Order #${open?.id ?? ''}`} onClose={() => setOpen(null)}>
         {!items ? <Loading /> : (
-          <Table head={['Product', 'Qty', 'Rate', 'Amount']} widths={[2.4, 0.6, 1, 1.1]}
-            rows={items.map(i => [i.product_name, num(i.quantity), money(i.unit_price), money(i.subtotal)])} />
+          <Card flush>
+            <Table rows={items} columns={[
+              { title: 'Product', flex: 2.2, render: i => i.product_name },
+              { title: 'Qty', flex: 0.6, right: true, render: i => num(i.quantity) },
+              { title: 'Rate', right: true, render: i => money(i.unit_price) },
+              { title: 'Amount', flex: 1.1, right: true, render: i => money(i.subtotal) },
+            ]} />
+          </Card>
         )}
         <Row style={{ justifyContent: 'space-between' }}>
           <Text style={s.cardTitle}>Total</Text>
-          <Text style={[s.statValue, { color: C.primary }]}>{money(open?.total_amount)}</Text>
+          <Text style={[s.statValue, { color: C.text }]}>{money(open?.total_amount)}</Text>
         </Row>
         {!!open?.notes && <Text style={s.hint}>Note: {open.notes}</Text>}
         {admin && open && open.status !== 'paid' && <Button label="Mark order as paid" onPress={() => markPaid(open.id)} />}

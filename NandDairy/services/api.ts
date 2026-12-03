@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { Platform } from 'react-native';
 import { API_URL } from '../constants/ApiHelper';
 import * as storage from '../utils/storage';
 
@@ -11,6 +12,17 @@ api.interceptors.request.use(async (config) => {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
+});
+
+// An expired sign-in returns to the login page instead of showing empty screens
+api.interceptors.response.use(undefined, async (error) => {
+  if (error.response?.data?.error === 'Invalid or expired token.' && Platform.OS === 'web') {
+    await storage.deleteItem('userToken');
+    await storage.deleteItem('userRole');
+    await storage.deleteItem('userName');
+    window.location.assign('/login');
+  }
+  return Promise.reject(error);
 });
 
 export default api;

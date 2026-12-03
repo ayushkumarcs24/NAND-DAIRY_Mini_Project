@@ -166,14 +166,10 @@ router.post('/', requireRole(['distributor']), async (req: AuthRequest, res: Res
       enrichedItems.push({ product_id, quantity, unit_price, subtotal });
     }
 
-    const due_date = new Date();
-    due_date.setDate(due_date.getDate() + 1);
-    const dueDateStr = due_date.toISOString().split('T')[0];
-
     const orderRes = await client.query(
       `INSERT INTO orders (distributor_id, total_amount, due_date, notes)
-       VALUES ($1, $2, $3, $4) RETURNING id, total_amount, status, due_date, created_at`,
-      [distId, totalAmount.toFixed(2), dueDateStr, notes || null]
+       VALUES ($1, $2, (NOW() AT TIME ZONE 'Asia/Kolkata')::date + 1, $3) RETURNING id, total_amount, status, due_date, created_at`,
+      [distId, totalAmount.toFixed(2), notes || null]
     );
 
     const orderId = orderRes.rows[0].id;

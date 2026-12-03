@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { Text } from 'react-native';
 import api from '../../services/api';
-import { Button, Card, Chips, Empty, Loading, Page, Row, Stat, Table, useToast } from '../../components/ui';
+import { Button, Card, Empty, Loading, Page, Segmented, Stats, Table, s, useToast } from '../../components/ui';
+import { Download } from '../../components/icons';
 import Chart, { Bars } from '../../components/Chart';
 import { C } from '../../constants/Theme';
 import { downloadCsv, money, num } from '../../utils/format';
@@ -10,34 +12,36 @@ export default function SalesReport() {
   const [days, setDays] = useState(30);
   const [by, setBy] = useState<'revenue' | 'quantity'>('revenue');
   const [d, setD] = useState<any>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    setD(null);
-    api.get(`/sales?days=${days}`).then(r => setD(r.data)).catch(() => toast('Could not load the sales report', true));
+    let stale = false;
+    setD(null); setFailed(false);
+    api.get(`/sales?days=${days}`).then(r => { if (!stale) setD(r.data); })
+      .catch(() => { if (!stale) { setFailed(true); toast('Could not load the sales report', true); } });
+    return () => { stale = true; };
   }, [days]);
 
   const top = d ? [...d.byProduct].sort((a: any, b: any) => b[by] - a[by]).slice(0, 10) : [];
 
   return (
-    <Page title="Sales report" subtitle="Built from the orders distributors have placed on this website."
-      action={d && d.byProduct.length > 0 && (
-        <Button small kind="ghost" icon="download" label="Download CSV"
-          onPress={() => downloadCsv('sales_report.csv',
-            [['Product', 'Quantity', 'Amount (Rs)'], ...d.byProduct.map((p: any) => [p.name, p.quantity, p.revenue])])} />
-      )}>
-      <Chips value={days} onChange={setDays} options={[
+    <Page title="Sales"
+      action={<Button kind="secondary" icon={Download} label="Export CSV" disabled={!d?.byProduct.length}
+        onPress={() => downloadCsv('sales_report.csv',
+          [['Product', 'Packs', 'Amount (Rs)'], ...d.byProduct.map((p: any) => [p.name, p.quantity, p.revenue])])} />}>
+      <Segmented value={days} onChange={setDays} options={[
         { value: 7, label: '7 days' }, { value: 30, label: '30 days' }, { value: 90, label: '90 days' }, { value: 0, label: 'All time' },
       ]} />
-      {!d ? <Loading /> : (
+      {failed ? <Card><Empty text="The sales report is not available. The server may need to be updated." /></Card> : !d ? <Loading /> : (
         <>
-          <Row style={{ alignItems: 'stretch' }}>
-            <Stat label="Sales value" value={money(d.totals.revenue)} icon="currency-inr" />
-            <Stat label="Orders" value={num(d.totals.orders)} icon="receipt" />
-            <Stat label="Received" value={money(d.totals.paid)} icon="check-circle-outline" tone={C.success} />
-            <Stat label="Still to receive" value={money(d.totals.unpaid)} icon="clock-outline" tone={C.warning} />
-          </Row>
+          <Stats items={[
+            { label: 'Sales value', value: money(d.totals.revenue) },
+            { label: 'Orders', value: num(d.totals.orders) },
+            { label: 'Received', value: money(d.totals.paid) },
+            { label: 'Outstanding', value: money(d.totals.unpaid) },
+          ]} />
           {d.totals.orders === 0 ? (
-            <Card><Empty icon="chart-bar" text="No orders in this period yet. Place an order from a distributor account and it will appear here." /></Card>
+            <Card><Empty text="No orders in this period. Orders placed by distributors appear here." /></Card>
           ) : (
             <>
               <Card title="Sales by day">
@@ -45,16 +49,20 @@ export default function SalesReport() {
                   series={[{ name: 'Sales', color: C.primary, values: d.byDay.map((x: any) => x.revenue) }]} />
               </Card>
               <Card title="Top products"
-                right={<Chips value={by} onChange={setBy} options={[{ value: 'revenue', label: 'By value' }, { value: 'quantity', label: 'By packs' }]} />}>
+                right={<Segmented value={by} onChange={setBy} options={[{ value: 'revenue', label: 'Value' }, { value: 'quantity', label: 'Packs' }]} />}>
                 <Bars rows={top.map((p: any) => ({ name: p.name, value: p[by] }))}
                   format={v => by === 'revenue' ? money(v) : `${num(v)} packs`} />
               </Card>
               <Card title="By category">
                 <Bars rows={d.byCategory.map((c: any) => ({ name: c.name, value: c.revenue }))} format={money} />
               </Card>
-              <Card title="By distributor">
-                <Table head={['Distributor', 'Orders', 'Value', 'Unpaid']}
-                  rows={d.byDistributor.map((x: any) => [x.name, x.orders, money(x.revenue), money(x.unpaid)])} />
+              <Card title="By distributor" flush>
+                <Table rows={d.byDistributor as any[]} minWidth={440} columns={[
+                  { title: 'Distributor', flex: 2, render: x => <Text style={s.strong}>{x.name}</Text> },
+                  { title: 'Orders', right: true, render: x => x.orders },
+                  { title: 'Value', right: true, render: x => money(x.revenue) },
+                  { title: 'Outstanding', right: true, render: x => money(x.unpaid) },
+                ]} />
               </Card>
             </>
           )}

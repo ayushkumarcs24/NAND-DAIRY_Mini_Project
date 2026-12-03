@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import api from '../../services/api';
-import { C } from '../../constants/Theme';
-import { Badge, Button, Card, Chips, Empty, Field, Loading, Page, Row, Stat, Table, s, useToast } from '../../components/ui';
+import { C, R } from '../../constants/Theme';
+import { Badge, Button, Card, Empty, Field, Loading, Page, Row, Select, Table, s, useToast } from '../../components/ui';
+import { Check, Left, Refresh, Right } from '../../components/icons';
 import { addDays, errMsg, fmtDate, localISO, money, num } from '../../utils/format';
-
-const presets = (list: string[]) => list.map(v => ({ value: v, label: v }));
 
 export default function QualityTesting() {
   const toast = useToast();
@@ -28,7 +27,7 @@ export default function QualityTesting() {
   useEffect(loadHistory, [loadHistory]);
 
   const current = pending?.find(p => p.milk_entry_id === id) || pending?.[0];
-  const label = (p: any) => `${p.samiti_name} · ${num(p.milk_quantity_liters, 1)} L`;
+  const label = (p: any) => `${p.samiti_name}, ${num(p.milk_quantity_liters, 1)} L, ${p.shift}, ${fmtDate(p.entry_date, false)}`;
 
   const submit = async () => {
     if (!current) return;
@@ -42,53 +41,49 @@ export default function QualityTesting() {
     } catch (e) { toast(errMsg(e, 'Could not save'), true); } finally { setSaving(false); }
   };
 
+  const box = { flexGrow: 1, flexBasis: 160 };
+
   return (
-    <Page title="Quality testing" subtitle="Enter the test result and rate for each milk entry."
+    <Page title="Quality testing"
       action={pending ? <Badge tone={pending.length ? 'warning' : 'success'} label={`${pending.length} waiting`} /> : undefined}>
       {!pending ? <Loading /> : !current ? (
-        <Card><Empty icon="check-circle-outline" text="Nothing is waiting for testing." />
-          <Button kind="ghost" icon="refresh" label="Check again" onPress={loadPending} /></Card>
+        <Card>
+          <Empty text="Nothing is waiting for testing." />
+          <Row style={{ justifyContent: 'center' }}><Button kind="secondary" icon={Refresh} label="Check again" onPress={loadPending} /></Row>
+        </Card>
       ) : (
-        <Row style={{ alignItems: 'flex-start' }}>
-          <Card style={{ flexGrow: 2, flexBasis: 340 }} title={current.samiti_name}
-            right={<Badge tone="primary" label={`${num(current.milk_quantity_liters, 1)} L`} />}>
-            <Text style={s.hint}>Code {current.samiti_code} · {current.shift === 'morning' ? 'Morning' : 'Evening'} · {fmtDate(current.entry_date)}</Text>
-            <Field label="Fat % (0 to 10)" value={fat} onChangeText={setFat} keyboardType="decimal-pad" />
-            <Chips value={fat} onChange={setFat} options={presets(['3.5', '4.0', '4.5', '5.0', '6.0'])} />
-            <Field label="SNF % (0 to 15)" value={snf} onChangeText={setSnf} keyboardType="decimal-pad" />
-            <Chips value={snf} onChange={setSnf} options={presets(['8.0', '8.5', '9.0', '9.5'])} />
-            <Field label="Rate per litre (₹)" value={rate} onChangeText={setRate} keyboardType="decimal-pad" />
-            <Chips value={rate} onChange={setRate} options={presets(['44', '46', '48', '50', '52'])} />
-            <View style={{ backgroundColor: C.goldSoft, borderRadius: 12, padding: 14 }}>
-              <Text style={s.label}>Amount to pay</Text>
-              <Text style={s.statValue}>{Number(rate) > 0 ? money(Number(current.milk_quantity_liters) * Number(rate)) : '–'}</Text>
-            </View>
-            <Button label="Save and next" icon="check" onPress={submit} busy={saving} />
-          </Card>
-          <Card style={{ flexGrow: 1, flexBasis: 240 }} title="Queue">
-            <Chips value={current.milk_entry_id} onChange={v => { setId(v); setFat(''); setSnf(''); setRate(''); }}
-              options={pending.slice(0, 30).map(p => ({ value: p.milk_entry_id as number, label: label(p) }))} />
-          </Card>
-        </Row>
+        <Card title="Test result" description={`Samiti code ${current.samiti_code}`}>
+          <Select label="Milk entry" value={current.milk_entry_id} onChange={v => { setId(v); setFat(''); setSnf(''); setRate(''); }}
+            options={pending.map(p => ({ value: p.milk_entry_id as number, label: label(p) }))} />
+          <Row style={{ alignItems: 'flex-start', gap: 12 }}>
+            <View style={box}><Field label="Fat % (0 to 10)" value={fat} onChangeText={setFat} keyboardType="decimal-pad" placeholder="4.5" /></View>
+            <View style={box}><Field label="SNF % (0 to 15)" value={snf} onChangeText={setSnf} keyboardType="decimal-pad" placeholder="8.5" /></View>
+            <View style={box}><Field label="Rate per litre (₹)" value={rate} onChangeText={setRate} keyboardType="decimal-pad" placeholder="48.00" onSubmitEditing={submit} /></View>
+          </Row>
+          <Row style={{ justifyContent: 'space-between', backgroundColor: C.head, borderRadius: R.control, borderWidth: 1, borderColor: C.border, padding: 12 }}>
+            <Text style={s.td}>Amount payable for {num(current.milk_quantity_liters, 1)} L</Text>
+            <Text style={s.statValue}>{Number(rate) > 0 ? money(Number(current.milk_quantity_liters) * Number(rate)) : '–'}</Text>
+          </Row>
+          <Row><Button label="Save and next" icon={Check} onPress={submit} busy={saving} /></Row>
+        </Card>
       )}
 
-      <Card title={`Tested: ${fmtDate(date)}`} right={
-        <Row>
-          <Button small kind="ghost" icon="chevron-left" label="Earlier" onPress={() => setDate(addDays(date, -1))} />
-          <Button small kind="ghost" icon="chevron-right" label="Later" disabled={date >= localISO()} onPress={() => setDate(addDays(date, 1))} />
-        </Row>
-      }>
-        {!history.length ? <Empty text="No milk from this date has been tested." /> : (
-          <>
-            <Row style={{ alignItems: 'stretch' }}>
-              <Stat label="Entries" value={String(history.length)} />
-              <Stat label="Amount" value={money(Math.round(history.reduce((a, h) => a + Number(h.total_amount), 0)))} />
-            </Row>
-            <Table head={['Samiti', 'Litres', 'Fat', 'SNF', 'Rate', 'Amount']} widths={[1.8, 1, 0.7, 0.7, 0.8, 1.2]}
-              rows={history.map(h => [h.samiti_name, num(h.milk_quantity_liters, 1), Number(h.fat_value).toFixed(1),
-                Number(h.snf_value).toFixed(1), Number(h.rate_per_liter).toFixed(1), money(h.total_amount)])} />
-          </>
-        )}
+      <Card title={`Tested milk of ${fmtDate(date)}`} flush
+        description={history.length ? `${history.length} entries, ${money(Math.round(history.reduce((a, h) => a + Number(h.total_amount), 0)))}` : undefined}
+        right={
+          <Row>
+            <Button small kind="secondary" icon={Left} a11y="Earlier day" onPress={() => setDate(addDays(date, -1))} />
+            <Button small kind="secondary" icon={Right} a11y="Later day" disabled={date >= localISO()} onPress={() => setDate(addDays(date, 1))} />
+          </Row>
+        }>
+        <Table rows={history} minWidth={620} empty="No milk from this date has been tested." columns={[
+          { title: 'Samiti', flex: 1.8, render: h => <Text style={s.strong}>{h.samiti_name}</Text> },
+          { title: 'Litres', right: true, render: h => num(h.milk_quantity_liters, 1) },
+          { title: 'Fat', flex: 0.7, right: true, render: h => Number(h.fat_value).toFixed(1) },
+          { title: 'SNF', flex: 0.7, right: true, render: h => Number(h.snf_value).toFixed(1) },
+          { title: 'Rate', flex: 0.8, right: true, render: h => Number(h.rate_per_liter).toFixed(1) },
+          { title: 'Amount', flex: 1.2, right: true, render: h => money(h.total_amount) },
+        ]} />
       </Card>
     </Page>
   );

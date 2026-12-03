@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import api from '../../services/api';
-import { C, SERIF, shadow } from '../../constants/Theme';
-import { Button, Card, Chips, Empty, Field, Icon, Loading, Page, Row, Sheet, s, useToast, useWide } from '../../components/ui';
+import { C, R } from '../../constants/Theme';
+import { Button, Card, Empty, Field, Loading, Notice, Page, Row, Sheet, Tabs, s, useToast } from '../../components/ui';
+import { Cart, Minus, Package, Plus, Search } from '../../components/icons';
 import { useCart } from './_layout';
 import { Product, categoriesOf, matches } from '../../utils/catalog';
 import { errMsg, money } from '../../utils/format';
 
 export default function Shop() {
   const toast = useToast();
-  const wide = useWide();
   const { width } = useWindowDimensions();
   const [products, setProducts] = useState<Product[] | null>(null);
   const [cart, setCart] = useCart();
@@ -47,59 +47,46 @@ export default function Shop() {
     } catch (e) { toast(errMsg(e, 'Could not place the order'), true); } finally { setPlacing(false); }
   };
 
-  const columns = Math.max(2, Math.floor((gridWidth || width) / 230));
+  const columns = Math.max(2, Math.floor((gridWidth || width) / 220));
   const cardWidth = gridWidth ? Math.floor((gridWidth - 12 * (columns - 1)) / columns) : 0;
 
   const stepper = (p: Product) => !cart[p.id]
-    ? <Button small label="Add" icon="plus" disabled={blocked} onPress={() => change(p.id, 1)} />
+    ? <Button small kind="secondary" label="Add" a11y={`Add ${p.name}`} icon={Plus} disabled={blocked} onPress={() => change(p.id, 1)} />
     : (
       <View style={st.stepper}>
-        <Pressable style={st.step} accessibilityLabel={`Remove one ${p.name}`} onPress={() => change(p.id, -1)}><Icon name="minus" size={18} color="#fff" /></Pressable>
-        <Text style={{ fontWeight: '800', color: C.text }}>{cart[p.id]}</Text>
-        <Pressable style={st.step} accessibilityLabel={`Add one ${p.name}`} onPress={() => change(p.id, 1)}><Icon name="plus" size={18} color="#fff" /></Pressable>
+        <Pressable style={st.step} accessibilityRole="button" accessibilityLabel={`Remove one ${p.name}`} onPress={() => change(p.id, -1)}><Minus size={15} color={C.body} /></Pressable>
+        <Text style={s.strong}>{cart[p.id]}</Text>
+        <Pressable style={st.step} accessibilityRole="button" accessibilityLabel={`Add one ${p.name}`} onPress={() => change(p.id, 1)}><Plus size={15} color={C.body} /></Pressable>
       </View>
     );
 
   return (
-    <View style={{ flex: 1 }}>
-      <Page title="Product catalogue" subtitle="Anmol dairy products by Nand Dairy. Prices are your distributor rate."
-        action={packs > 0 ? <Button icon="cart" label={`Cart · ${money(total)}`} onPress={() => setCheckout(true)} /> : undefined}>
-        {blocked && (
-          <Card style={{ backgroundColor: C.warningSoft }}>
-            <Text style={{ color: C.warning, fontWeight: '700' }}>You have an overdue payment. Clear it to place new orders.</Text>
-          </Card>
-        )}
-        <Field value={query} onChangeText={setQuery} placeholder="Search products" />
-        <Chips scroll value={category} onChange={setCategory} options={categoriesOf(products || [])} />
-        {!products ? <Loading /> : !list.length ? <Card><Empty icon="package-variant" text="No products found." /></Card> : (
-          <View style={st.grid} onLayout={e => setGridWidth(e.nativeEvent.layout.width)}>
-            {cardWidth > 0 && list.map(p => (
-              <View key={p.id} style={[st.card, { width: cardWidth }]}>
-                <Pressable onPress={() => setDetail(p)} accessibilityLabel={`Details of ${p.name}`}>
-                  {p.image_url
-                    ? <Image source={{ uri: p.image_url }} style={{ width: cardWidth - 2, height: cardWidth - 2 }} />
-                    : <View style={{ height: cardWidth - 2, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' }}><Icon name="package-variant" size={40} color={C.faint} /></View>}
-                </Pressable>
-                <View style={{ padding: wide ? 14 : 10, gap: 6, flex: 1 }}>
-                  <Text style={st.name}>{p.name}</Text>
-                  <Row style={{ gap: 6, alignItems: 'baseline' }}>
-                    <Text style={st.price}>{money(p.price)}</Text>
-                    {!!p.mrp && <Text style={s.hint}>MRP {money(p.mrp)}</Text>}
-                  </Row>
-                  <View style={{ flex: 1 }} />
-                  {stepper(p)}
-                </View>
+    <Page title="Products" subtitle="Prices are your distributor rate."
+      action={<Button icon={Cart} label={packs ? `Cart (${packs}) ${money(total)}` : 'Cart'} onPress={() => setCheckout(true)} />}>
+      {blocked && <Notice text="You have an overdue payment. Clear it to place new orders." />}
+      <Tabs value={category} onChange={setCategory} options={categoriesOf(products || [])} />
+      <Field icon={Search} value={query} onChangeText={setQuery} placeholder="Search products" />
+      {!products ? <Loading /> : !list.length ? <Card><Empty text="No products found." /></Card> : (
+        <View style={st.grid} onLayout={e => setGridWidth(e.nativeEvent.layout.width)}>
+          {cardWidth > 0 && list.map(p => (
+            <View key={p.id} style={[st.card, { width: cardWidth }]}>
+              <Pressable onPress={() => setDetail(p)} accessibilityRole="button" accessibilityLabel={`Details of ${p.name}`} style={st.photo}>
+                {p.image_url
+                  ? <Image source={{ uri: p.image_url }} style={{ width: cardWidth - 2, height: cardWidth - 2 }} />
+                  : <View style={{ height: cardWidth - 2, alignItems: 'center', justifyContent: 'center' }}><Package size={32} color={C.faint} /></View>}
+              </Pressable>
+              <View style={{ padding: 12, gap: 8, flex: 1 }}>
+                <Text style={[s.strong, { fontSize: 14 }]}>{p.name}</Text>
+                <View style={{ flex: 1 }} />
+                <Row style={{ gap: 6, alignItems: 'baseline' }}>
+                  <Text style={st.price}>{money(p.price)}</Text>
+                  {!!p.mrp && <Text style={s.hint}>MRP {money(p.mrp)}</Text>}
+                </Row>
+                {stepper(p)}
               </View>
-            ))}
-          </View>
-        )}
-      </Page>
-
-      {packs > 0 && (
-        <Pressable style={st.cartBar} onPress={() => setCheckout(true)} accessibilityRole="button">
-          <Text style={st.cartText}>{packs} pack{packs > 1 ? 's' : ''} · {money(total)}</Text>
-          <Text style={st.cartText}>View cart  ›</Text>
-        </Pressable>
+            </View>
+          ))}
+        </View>
       )}
 
       <Sheet visible={!!detail} title={detail?.name || ''} onClose={() => setDetail(null)}>
@@ -107,48 +94,49 @@ export default function Shop() {
           <>
             <ScrollView horizontal contentContainerStyle={{ gap: 10 }}>
               {[detail.image_url, detail.image_back_url].filter(Boolean).map(u => (
-                <Image key={u!} source={{ uri: u! }} style={{ width: 230, height: 230, borderRadius: 14 }} />
+                <Image key={u!} source={{ uri: u! }} style={{ width: 230, height: 230, borderRadius: R.control }} />
               ))}
             </ScrollView>
-            <Text style={s.td}>Pack: {detail.unit} · Category: {detail.category || 'Other'}</Text>
-            <Text style={st.price}>Distributor rate {money(detail.price)}</Text>
-            {!!detail.mrp && <Text style={s.hint}>MRP {money(detail.mrp)} · margin {money(Number(detail.mrp) - Number(detail.price))} per pack</Text>}
+            <Text style={s.td}>{detail.category || 'Other'}, {detail.unit}</Text>
+            <Text style={st.price}>{money(detail.price)}</Text>
+            {!!detail.mrp && <Text style={s.hint}>MRP {money(detail.mrp)}, margin {money(Number(detail.mrp) - Number(detail.price))} per pack</Text>}
             {!!detail.description && <Text style={s.td}>{detail.description}</Text>}
             {stepper(detail)}
           </>
         )}
       </Sheet>
 
-      <Sheet visible={checkout} title="Your cart" onClose={() => setCheckout(false)}>
-        {!lines.length && <Empty icon="cart-outline" text="Your cart is empty." />}
-        {lines.map(p => (
-          <Row key={p.id} style={{ flexWrap: 'nowrap' }}>
-            <View style={{ flex: 1 }}>
-              <Text style={[s.td, { fontWeight: '700' }]}>{p.name}</Text>
-              <Text style={s.hint}>{money(Number(p.price) * cart[p.id])}</Text>
-            </View>
-            <View style={{ width: 120 }}>{stepper(p)}</View>
-          </Row>
-        ))}
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Text style={s.cardTitle}>Total</Text>
-          <Text style={s.statValue}>{money(total)}</Text>
-        </Row>
-        <Text style={s.hint}>Payment is due one day after you order.</Text>
-        <Field value={notes} onChangeText={setNotes} placeholder="Note for the dairy (optional)" />
-        <Button label="Place order" onPress={place} busy={placing} disabled={!lines.length || blocked} />
+      <Sheet visible={checkout} title="Cart" onClose={() => setCheckout(false)}>
+        {!lines.length ? <Empty text="Your cart is empty. Add products to place an order." /> : (
+          <>
+            {lines.map(p => (
+              <Row key={p.id} style={{ flexWrap: 'nowrap' }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.strong}>{p.name}</Text>
+                  <Text style={s.hint}>{money(p.price)} × {cart[p.id]} = {money(Number(p.price) * cart[p.id])}</Text>
+                </View>
+                <View style={{ width: 110 }}>{stepper(p)}</View>
+              </Row>
+            ))}
+            <Row style={{ justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: C.border, paddingTop: 12 }}>
+              <Text style={s.cardTitle}>Total</Text>
+              <Text style={s.statValue}>{money(total)}</Text>
+            </Row>
+            <Text style={s.hint}>Payment is due one day after you order.</Text>
+            <Field value={notes} onChangeText={setNotes} placeholder="Note for the dairy (optional)" />
+            <Button label="Place order" onPress={place} busy={placing} disabled={blocked} />
+          </>
+        )}
       </Sheet>
-    </View>
+    </Page>
   );
 }
 
 const st = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, width: '100%' },
-  card: { backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: C.border, overflow: 'hidden', ...shadow },
-  name: { fontFamily: SERIF, fontSize: 15, fontWeight: '700', color: C.text },
-  price: { fontSize: 18, fontWeight: '800', color: C.primary },
-  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: C.soft, borderRadius: 10, padding: 3 },
-  step: { width: 30, height: 30, borderRadius: 8, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
-  cartBar: { position: 'absolute', left: 16, right: 16, bottom: 14, maxWidth: 520, alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', backgroundColor: C.primary, borderRadius: 14, paddingHorizontal: 20, paddingVertical: 16, ...shadow },
-  cartText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  card: { backgroundColor: C.white, borderRadius: R.card, borderWidth: 1, borderColor: C.border, overflow: 'hidden' },
+  photo: { backgroundColor: C.soft, borderBottomWidth: 1, borderBottomColor: C.border },
+  price: { fontSize: 17, fontWeight: '600', color: C.text },
+  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: C.strong, borderRadius: R.control, height: 32 },
+  step: { width: 34, height: 30, alignItems: 'center', justifyContent: 'center' },
 });

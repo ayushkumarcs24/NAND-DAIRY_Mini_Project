@@ -7,7 +7,7 @@ import { fmtDate, num } from '../utils/format';
 export type Series = { name: string; color: string; values: (number | null)[]; dashed?: boolean };
 
 // Line chart. Move the mouse over it (or tap) to read the values of a day.
-export default function Chart({ dates, series, dp = 0, unit = '', height = 230 }: {
+export default function Chart({ dates, series, dp = 0, unit = '', height = 220 }: {
   dates: string[]; series: Series[]; dp?: number; unit?: string; height?: number;
 }) {
   const [width, setWidth] = useState(0);
@@ -43,12 +43,12 @@ export default function Chart({ dates, series, dp = 0, unit = '', height = 230 }
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, alignItems: 'center' }}>
-        <Text style={{ color: C.text, fontWeight: '700', fontSize: 13 }}>{fmtDate(dates[shown])}</Text>
+        <Text style={{ color: C.text, fontWeight: '600', fontSize: 13 }}>{fmtDate(dates[shown])}</Text>
         {series.map(sr => (
           <View key={sr.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <View style={{ width: 14, height: 3, backgroundColor: sr.color }} />
             <Text style={{ color: C.muted, fontSize: 12 }}>
-              {sr.name}: <Text style={{ color: C.text, fontWeight: '700' }}>
+              {sr.name}: <Text style={{ color: C.text, fontWeight: '600' }}>
                 {sr.values[shown] === null || sr.values[shown] === undefined ? '–' : unit.startsWith('₹') ? `₹${num(sr.values[shown]!, dp)}${unit.slice(1)}` : `${num(sr.values[shown]!, dp)} ${unit}`}
               </Text>
             </Text>
@@ -64,7 +64,7 @@ export default function Chart({ dates, series, dp = 0, unit = '', height = 230 }
                 return (
                   <React.Fragment key={f}>
                     <Line x1={left} x2={width - right} y1={y(v)} y2={y(v)} stroke={C.soft} strokeWidth={1} />
-                    <SvgText x={left - 8} y={y(v) + 4} fontSize={11} fill={C.faint} textAnchor="end">{num(v, dp)}</SvgText>
+                    <SvgText x={left - 8} y={y(v) + 4} fontSize={11} fill={C.muted} textAnchor="end">{num(v, dp)}</SvgText>
                   </React.Fragment>
                 );
               })}
@@ -100,7 +100,7 @@ export function Bars({ rows, format }: { rows: { name: string; value: number }[]
         <View key={r.name} style={{ gap: 5 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <Text style={{ color: C.text, fontSize: 13, flexShrink: 1 }}>{r.name}</Text>
-            <Text style={{ color: C.text, fontSize: 13, fontWeight: '700' }}>{format(r.value)}</Text>
+            <Text style={{ color: C.text, fontSize: 13, fontWeight: '600' }}>{format(r.value)}</Text>
           </View>
           <View style={{ height: 8, borderRadius: 4, backgroundColor: C.soft }}>
             <View style={{ height: 8, borderRadius: 4, backgroundColor: C.primary, width: `${(r.value / max) * 100}%` }} />

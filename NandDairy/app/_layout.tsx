@@ -1,10 +1,12 @@
 import { Slot, useRouter, useSegments } from 'expo-router';
-import { PaperProvider } from 'react-native-paper';
 import { useEffect } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { ToastProvider } from '../components/ui';
 import { C } from '../constants/Theme';
+import { loadFonts } from '../utils/fonts';
+
+loadFonts();
 
 const HOME: Record<string, string> = {
   admin: '/(admin)/overview',
@@ -46,12 +48,10 @@ const InitialLayout = () => {
 
 export default function RootLayout() {
   return (
-    <PaperProvider>
-      <AuthProvider>
-        <ToastProvider>
-          <InitialLayout />
-        </ToastProvider>
-      </AuthProvider>
-    </PaperProvider>
+    <AuthProvider>
+      <ToastProvider>
+        <InitialLayout />
+      </ToastProvider>
+    </AuthProvider>
   );
 }

@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Switch, Text } from 'react-native';
 import api from '../../services/api';
 import { C } from '../../constants/Theme';
-import { Badge, Button, Card, Chips, Field, Loading, Page, Row, Sheet, s, useToast } from '../../components/ui';
+import { Button, Card, Field, Loading, Page, Select, Sheet, Table, s, useToast } from '../../components/ui';
+import { Trash, UserPlus } from '../../components/icons';
 import { confirmAction } from '../../utils/confirm';
 import { errMsg } from '../../utils/format';
 
 const ROLES = [
-  { value: 'milk-entry', label: 'Milk Collection' }, { value: 'fat-snf', label: 'Quality Testing' },
+  { value: 'milk-entry', label: 'Milk collection' }, { value: 'fat-snf', label: 'Quality testing' },
   { value: 'report', label: 'Reports' }, { value: 'distributor', label: 'Distributor' }, { value: 'admin', label: 'Admin' },
 ];
 const roleName = (r: string) => ROLES.find(x => x.value === r)?.label || r;
@@ -52,28 +53,25 @@ export default function Staff() {
   const shown = (users || []).filter(u => filter === 'all' || u.role === filter);
 
   return (
-    <Page title="Staff & logins" subtitle="Each person gets an account for one role and signs in on that role's page."
-      action={<Button small icon="account-plus" label="Add account" onPress={() => setAdding(true)} />}>
-      <Chips value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All' }, ...ROLES]} />
-      {!users ? <Loading /> : shown.map(u => (
-        <Card key={u.id}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <View style={{ gap: 5, flexShrink: 1 }}>
-              <Text style={s.cardTitle}>{u.name}</Text>
-              <Text style={s.hint}>{u.mobile_number}{u.is_active ? '' : ' · switched off'}</Text>
-              <Badge tone="primary" label={roleName(u.role)} />
-            </View>
-            <Row>
+    <Page title="Staff"
+      action={<Button icon={UserPlus} label="Add account" onPress={() => setAdding(true)} />}>
+      <Select label="Role" width={220} value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All roles' }, ...ROLES]} />
+      {!users ? <Loading /> : (
+        <Card flush>
+          <Table rows={shown} minWidth={620} empty="No accounts for this role." columns={[
+            { title: 'Name', flex: 1.6, render: u => <Text style={s.strong}>{u.name}</Text> },
+            { title: 'Mobile', render: u => u.mobile_number },
+            { title: 'Role', render: u => roleName(u.role) },
+            { title: 'Active', flex: 0.6, right: true, render: u => (
               <Switch value={u.is_active} onValueChange={() => toggle(u)} accessibilityLabel={`${u.name} active`}
-                trackColor={{ false: C.border, true: C.primarySoft }} {...({ activeThumbColor: C.primary } as any)} thumbColor={u.is_active ? C.primary : C.faint} />
-              <Button small kind="danger" icon="delete-outline" label="Delete" onPress={() => remove(u)} />
-            </Row>
-          </Row>
+                {...({ activeThumbColor: '#fff' } as any)} trackColor={{ false: C.strong, true: C.primary }} thumbColor="#fff" />
+            ) },
+            { title: '', flex: 0.4, right: true, render: u => <Button small kind="danger" icon={Trash} a11y={`Delete ${u.name}`} onPress={() => remove(u)} /> },
+          ]} />
         </Card>
-      ))}
+      )}
       <Sheet visible={adding} title="Add account" onClose={() => setAdding(false)}>
-        <Text style={s.label}>Role</Text>
-        <Chips value={form.role} onChange={set('role')} options={ROLES} />
+        <Select label="Role for the new account" value={form.role} onChange={set('role')} options={ROLES} />
         <Field label="Full name" value={form.name} onChangeText={set('name')} />
         <Field label="Mobile number" value={form.mobile_number} maxLength={10} keyboardType="numeric" onChangeText={t => set('mobile_number')(t.replace(/\D/g, ''))} />
         <Field label="Password (8 or more characters)" value={form.password} secureTextEntry onChangeText={set('password')} />
