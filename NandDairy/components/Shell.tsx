@@ -23,8 +23,10 @@ export default function Shell({ role, items }: { role: string; items: NavItem[] 
         style={(state: any) => wide
           ? [st.sideLink, state.hovered && !on && { opacity: 0.65 }]
           : st.tab}>
-        <it.icon size={wide ? 17 : 20} color={color} />
-        <Text style={{ color: on ? C.primary : C.body, fontSize: wide ? 14 : 11, fontWeight: on ? '600' : '500' }}>{it.label}</Text>
+        {wide ? (
+          <View style={[st.dot, on && st.dotOn]}><it.icon size={17} color={on ? '#fff' : C.muted} /></View>
+        ) : <it.icon size={20} color={color} />}
+        <Text style={{ color: wide ? (on ? C.text : C.muted) : on ? C.primary : C.body, fontSize: wide ? 14 : 11, fontWeight: on ? '600' : '500' }}>{it.label}</Text>
       </Pressable>
     );
   };
@@ -83,7 +85,9 @@ export default function Shell({ role, items }: { role: string; items: NavItem[] 
 const st = StyleSheet.create({
   side: { width: 220, backgroundColor: C.white },
   sideHead: { height: 76, justifyContent: 'center', paddingHorizontal: 22 },
-  sideLink: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, height: 34 },
+  sideLink: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, height: 44 },
+  dot: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
+  dotOn: { backgroundColor: '#17181C' },
   group: { fontSize: 12, color: C.faint, fontWeight: '500', paddingHorizontal: 10, paddingTop: 14, paddingBottom: 4 },
   sideFoot: { paddingHorizontal: 22, paddingVertical: 16, gap: 10 },
   logo: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: C.border, backgroundColor: '#fff' },

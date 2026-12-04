@@ -168,9 +168,48 @@ async function main() {
       }
     }
 
+    // 6. Waste records: a few each week, so the waste page has something to analyse.
+    await client.query(fs.readFileSync(path.join(process.cwd(), 'src', 'db', 'migrations', '006_waste.sql'), 'utf8'));
+    let waste = 0;
+    if (!(await client.query('SELECT 1 FROM waste_records WHERE notes = $1 LIMIT 1', [NOTE])).rowCount) {
+      const rate = rows.length ? rows.reduce((s, r) => s + r.amount, 0) / rows.reduce((s, r) => s + r.qty, 0) : 48;
+      const dairy = (await client.query(
+        `SELECT id, name, price::float AS price FROM products
+         WHERE name ~* '(milk|dahi|curd|paneer|lassi)' AND is_available ORDER BY id LIMIT 6`)).rows;
+      // [reason, stage, action, share of value got back, login]
+      const milkCases: [string, string, string, number, string][] = [
+        ['spilled', 'transport', 'discarded', 0, entryUsers[0].mobile],
+        ['sour', 'collection', 'processed', 0.5, entryUsers[entryUsers.length - 1].mobile],
+        ['sour', 'collection', 'biogas', 0, entryUsers[0].mobile],
+        ['failed_test', 'testing', 'returned', 0, tester.mobile],
+      ];
+      const productCases: [string, string, string, number, string][] = [
+        ['expired', 'distributor', 'returned', 0, distributors[0].mobile],
+        ['damaged', 'distributor', 'returned', 0, distributors[distributors.length - 1].mobile],
+        ['unsold', 'distributor', 'discount', 0.7, distributors[0].mobile],
+      ];
+      for (const [i, day] of days.entries()) {
+        if (i % 2) continue;
+        const milkTurn = !dairy.length || i % 6 !== 4;
+        const cases = milkTurn ? milkCases : productCases;
+        const [reason, stage, action, back, who] = cases[whole(0, cases.length - 1)];
+        const product = milkTurn ? null : dairy[whole(0, dairy.length - 1)];
+        const quantity = milkTurn ? whole(5, 40) : whole(2, 12);
+        const value = Number((quantity * (product ? product.price : rate)).toFixed(2));
+        await client.query(
+          `INSERT INTO waste_records (record_date, product_id, item_name, is_milk, quantity, unit, stage, reason, action,
+             samiti_id, value_amount, recovered_amount, notes, entered_by, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+          [day, product?.id ?? null, product?.name ?? 'Raw milk', milkTurn, quantity, milkTurn ? 'L' : 'packs',
+            stage, reason, action, milkTurn && samitis.length ? samitis[whole(0, samitis.length - 1)] : null,
+            value, Number((value * back).toFixed(2)), NOTE, ids.get(who), istTime(day, 12, 0)]);
+        waste++;
+      }
+    }
+
     await client.query('COMMIT');
     console.log(`Done. Users: ${accounts.length}. Days: ${days[0]} to ${days[days.length - 1]}.`);
-    console.log(`Added ${milk.rowCount} milk entries with fat/SNF, and ${orders} orders.`);
+    console.log(`Added ${milk.rowCount} milk entries with fat/SNF, ${orders} orders and ${waste} waste records.`);
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
     throw e;

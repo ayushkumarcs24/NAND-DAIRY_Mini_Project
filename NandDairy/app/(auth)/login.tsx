@@ -6,7 +6,7 @@ import { API_URL } from '../../constants/ApiHelper';
 import { useAuth } from '../../context/AuthContext';
 import { C } from '../../constants/Theme';
 import { Button, Notice, Select, useWide } from '../../components/ui';
-import Showcase, { PANEL } from '../../components/Showcase';
+import Showcase, { ShowcaseBand, fade, lookFor } from '../../components/Showcase';
 import * as I from '../../components/icons';
 import { errMsg } from '../../utils/format';
 
@@ -42,6 +42,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [forgot, setForgot] = useState(false);
   const { signIn } = useAuth();
+  const look = lookFor(role);
 
   // Each role also has its own address, e.g. /login?role=distributor
   useEffect(() => { if (valid(params.role)) setRole(params.role!); }, [params.role]);
@@ -62,18 +63,23 @@ export default function Login() {
   };
 
   return (
-    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: wide ? PANEL : C.white }}>
-      {wide && <Showcase />}
-      <KeyboardAvoidingView style={[st.sheet, wide && st.sheetWide]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: C.white }}>
+      {wide && <Showcase role={role} />}
+      <KeyboardAvoidingView style={st.sheet} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
-          <View style={st.header}>
+          <Pressable style={st.header} onPress={() => router.push('/(auth)/welcome' as any)}
+            accessibilityRole="link" accessibilityLabel="Nand Dairy start page">
             <Image source={require('../../assets/images/nand-dairy-logo.png')} style={st.logo} />
-            <Text style={st.brand}>Nand Dairy</Text>
-          </View>
+            <View>
+              <Text style={st.brand}>Anmol</Text>
+              <Text style={st.foot}>by Nand Dairy</Text>
+            </View>
+          </Pressable>
+          {!wide && <View style={{ marginTop: 18 }}><ShowcaseBand role={role} /></View>}
 
           <View style={st.middle}>
             <View style={st.form}>
-              <Text accessibilityRole="header" style={st.heading}>Sign In</Text>
+              <Text accessibilityRole="header" style={st.heading}>Sign in</Text>
 
               <Select pill placeholder="Sign in as" value={role} onChange={choose} options={ROLES} />
               <View style={st.pill}>
@@ -94,19 +100,19 @@ export default function Login() {
               <View style={st.options}>
                 <Pressable onPress={() => setRemember(!remember)} accessibilityRole="checkbox"
                   accessibilityState={{ checked: remember }} aria-checked={remember} accessibilityLabel="Remember me" style={st.remember}>
-                  <View style={[st.check, remember && { backgroundColor: C.primary, borderColor: C.primary }]}>
+                  <View style={[st.check, remember && { backgroundColor: look.deep, borderColor: look.deep }]}>
                     {remember && <I.Check size={12} color="#fff" strokeWidth={3} />}
                   </View>
                   <Text style={{ fontSize: 13, color: C.text }}>Remember me</Text>
                 </Pressable>
                 <Pressable onPress={() => setForgot(!forgot)} accessibilityRole="button" hitSlop={8}>
-                  <Text style={{ fontSize: 13, color: C.primary }}>Forgot password?</Text>
+                  <Text style={{ fontSize: 13, color: look.deep }}>Forgot password?</Text>
                 </Pressable>
               </View>
               {forgot && <Notice tone="neutral" text="Passwords are managed by the dairy admin. Please ask the admin for help." />}
 
               {!!error && <Notice text={error} />}
-              <Button label="Sign in" icon={I.LogIn} onPress={submit} busy={loading} style={st.submit} />
+              <Button label="Sign in" icon={I.LogIn} onPress={submit} busy={loading} style={[st.submit, { backgroundColor: look.deep }, fade]} />
             </View>
           </View>
 
@@ -122,8 +128,7 @@ export default function Login() {
 
 const st = StyleSheet.create({
   sheet: { flex: 1, backgroundColor: C.white },
-  sheetWide: { borderTopLeftRadius: 44, borderBottomLeftRadius: 44, overflow: 'hidden' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 40, paddingTop: 28 },
+  header: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 40, paddingTop: 28 },
   logo: { width: 36, height: 36, borderRadius: 18 },
   brand: { fontSize: 20, fontWeight: '600', color: C.text, letterSpacing: -0.4 },
   middle: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32, paddingVertical: 24 },
@@ -134,7 +139,7 @@ const st = StyleSheet.create({
   options: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 6 },
   remember: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
   check: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: C.strong, alignItems: 'center', justifyContent: 'center' },
-  submit: { height: 50, borderRadius: 999, marginTop: 6, borderWidth: 0, backgroundImage: 'linear-gradient(180deg, #1257C9 20%, #3F86F0 100%)' } as any,
+  submit: { height: 50, borderRadius: 999, marginTop: 6, borderWidth: 0 },
   footer: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 40, paddingBottom: 24 },
   foot: { fontSize: 12, color: C.faint },
 });

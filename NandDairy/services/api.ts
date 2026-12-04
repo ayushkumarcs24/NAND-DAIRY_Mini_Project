@@ -10,6 +10,9 @@ api.interceptors.request.use(async (config) => {
   const token = await storage.getItem('userToken');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+  } else {
+    // Pages behind sign-in can mount for a moment before the redirect; send nothing for them.
+    throw new axios.CanceledError('Signed out');
   }
   return config;
 });

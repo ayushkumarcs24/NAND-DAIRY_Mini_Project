@@ -273,7 +273,7 @@ export function Sheet({ visible, title, onClose, children }: {
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={[s.overlay, wide && { justifyContent: 'center', alignItems: 'center' }]}>
         <View style={[s.sheet, wide && { width: 520, borderRadius: R.card }]}>
-          <View style={[s.cardHead, { flexWrap: 'nowrap' }]}>
+          <View style={[s.cardHead, { flexWrap: 'nowrap', paddingHorizontal: 16, paddingTop: 14 }]}>
             <Text style={[s.cardTitle, { flex: 1 }]}>{title}</Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}>
               <I.Close size={18} color={C.muted} />

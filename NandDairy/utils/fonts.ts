@@ -23,7 +23,7 @@ export function loadFonts() {
     `font-optical-sizing:auto;font-variant-numeric:tabular-nums}`,
     `body{-webkit-font-smoothing:antialiased}`,
     `input:focus-visible,textarea:focus-visible{outline:none}`,
-    `[role=button]:focus-visible,[role=link]:focus-visible,[role=tab]:focus-visible{outline:2px solid #1257C9;outline-offset:2px}`,
+    `[role=button]:focus-visible,[role=link]:focus-visible,[role=tab]:focus-visible{outline:2px solid #1F5B24;outline-offset:2px}`,
   ].join('');
   document.head.appendChild(style);
 }

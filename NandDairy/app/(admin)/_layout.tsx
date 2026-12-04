@@ -6,6 +6,7 @@ export default function AdminLayout() {
     { href: '/(admin)/overview', label: 'Overview', icon: I.Overview },
     { href: '/(admin)/forecast', label: 'Forecasts', icon: I.Forecast, group: 'Insights' },
     { href: '/(admin)/sales', label: 'Sales', icon: I.BarChart, group: 'Insights' },
+    { href: '/(admin)/waste', label: 'Waste', icon: I.Recycle, group: 'Insights' },
     { href: '/(admin)/distributor-orders', label: 'Orders', icon: I.Orders, group: 'Operations' },
     { href: '/(admin)/products', label: 'Products', icon: I.Package, group: 'Operations' },
     { href: '/(admin)/vehicles', label: 'Vehicles', icon: I.Truck, group: 'Operations' },

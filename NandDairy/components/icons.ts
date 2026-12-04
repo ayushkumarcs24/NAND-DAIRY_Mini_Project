@@ -34,4 +34,5 @@ export { default as Refresh } from 'lucide-react-native/icons/refresh-cw';
 export { default as Inbox } from 'lucide-react-native/icons/inbox';
 export { default as Milk } from 'lucide-react-native/icons/milk';
 export { default as Droplet } from 'lucide-react-native/icons/droplet';
+export { default as Recycle } from 'lucide-react-native/icons/recycle';
 export { default as LogIn } from 'lucide-react-native/icons/log-in';
