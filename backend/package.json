@@ -10,7 +10,8 @@
     "setup": "ts-node src/scripts/setup.ts",
     "migrate": "ts-node src/scripts/migrate.ts",
     "seed": "ts-node src/scripts/seed.ts",
-    "import-data": "ts-node src/scripts/importData.ts"
+    "import-data": "ts-node src/scripts/importData.ts",
+    "demo-data": "ts-node src/scripts/demoData.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

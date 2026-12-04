@@ -5,3 +5,4 @@ dist/
 .DS_Store
 _to_delete/
 __pycache__/
+local-users.json
