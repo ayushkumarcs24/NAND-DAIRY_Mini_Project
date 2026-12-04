@@ -82,6 +82,18 @@ export default function Waste({ admin = false }: { admin?: boolean }) {
             {chart('What was done', d.byAction)}
             {admin && d.bySamiti.length > 0 && chart('Raw milk by samiti', d.bySamiti)}
           </View>
+          {d.treatment.length > 0 && (
+            <Card title="Waste treatment" description="How each lot was dealt with, and how to do it safely">
+              {d.treatment.map((a: any) => (
+                <View key={a.key} style={st.tip}>
+                  <Text style={[s.strong, { fontSize: 14 }]}>
+                    {a.name}: {[a.litres && `${num(a.litres)} L milk`, a.packs && `${num(a.packs)} packs`].filter(Boolean).join(', ')}
+                  </Text>
+                  <Text style={st.tipText}>{a.steps}</Text>
+                </View>
+              ))}
+            </Card>
+          )}
           {d.prevent.length > 0 && (
             <Card title="How to reduce it" description="Based on the reasons that cost the most in this period">
               {d.prevent.map((p: any) => (

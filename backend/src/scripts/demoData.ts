@@ -1,15 +1,26 @@
 // Sets the staff and distributor logins and adds sample data from 1 November 2026
 // up to yesterday: morning and evening milk entries with fat/SNF, and distributor orders.
-// It only adds rows (and resets the listed logins). The admin login is never changed.
-// The logins are read from data/local-users.json, which is not committed to git.
+// It also adds more sample distributors and about Rs 35 lakh of sales for every month of
+// records, removes the DEMO vehicles, and replaces earlier sample stock batches.
+// The admin login is never changed. Your logins are read from data/local-users.json,
+// which is not committed to git. The password is typed when the script runs.
 import fs from 'fs';
 import path from 'path';
 import readline from 'readline';
 import bcrypt from 'bcryptjs';
 import { pool } from '../db/pool';
+import { products as productList } from '../lib/data';
 
 type Account = { name: string; mobile: string; role: string; vehicles?: string[] };
 const START = '2026-11-01';
+const MONTHLY_SALES = 3500000;   // rupees
+// Made-up distributors with made-up phone numbers, used only as logins
+const MORE_DISTRIBUTORS: Account[] = ['Samastipur', 'Rosera', 'Dalsinghsarai', 'Tajpur', 'Pusa', 'Warisnagar', 'Kalyanpur', 'Hasanpur']
+  .map((town, i) => ({ name: `${town} Distributor`, mobile: `900000010${i + 1}`, role: 'distributor' }));
+// Share of sales value for each product category
+const SHARE: Record<string, number> = {
+  'Milk': 40, 'Dahi': 22, 'Ghee': 12, 'Paneer': 10, 'Sweets': 6, 'Lassi & Rabri': 4, 'Rasogulla': 3, 'Gulab Jamun': 3,
+};
 const NOTE = 'Sample data';
 
 const between = (a: number, b: number) => a + Math.random() * (b - a);
@@ -30,13 +41,14 @@ function ask(question: string, hidden = false): Promise<string> {
 async function main() {
   const accounts: Account[] = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'data', 'local-users.json'), 'utf8'));
   if (accounts.some(a => a.role === 'admin')) throw new Error('Remove the admin from local-users.json.');
+  accounts.push(...MORE_DISTRIBUTORS.filter(d => !accounts.some(a => a.mobile === d.mobile)));
 
   let host = 'unknown';
   try { host = new URL(process.env.DB_URL || '').hostname; } catch { throw new Error('DB_URL is missing in backend/.env'); }
   console.log(`Database: ${host}`);
   const password = process.env.DEMO_PASSWORD || await ask('New password for these users (typing is hidden): ', true);
   if (password.length < 8) throw new Error('Use at least 8 characters.');
-  if (!process.env.DEMO_PASSWORD && await ask('Type yes to add the users and sample data: ') !== 'yes') {
+  if (!process.env.DEMO_PASSWORD && await ask('This adds sample users and sales, removes DEMO vehicles and replaces old sample stock.\nType yes to continue: ') !== 'yes') {
     console.log('Nothing changed.'); return;
   }
 
@@ -72,14 +84,22 @@ async function main() {
       const v = await client.query('SELECT id FROM vehicles WHERE vehicle_number = $1', [number]);
       vehicles.push({ id: v.rows[0].id, owner: a.mobile });
     }
-    const mapped = await client.query('SELECT vehicle_id, samiti_id FROM vehicle_samiti_mappings WHERE vehicle_id = ANY($1)', [vehicles.map(v => v.id)]);
-    const empty = vehicles.filter(v => !mapped.rows.some(m => m.vehicle_id === v.id));
-    const free = samitis.filter(s => !mapped.rows.some(m => m.samiti_id === s));
+    // Remove the placeholder DEMO vehicles, then give any samiti left without one to a real vehicle
+    let removed = 0;
+    if (vehicles.length) removed = (await client.query(`DELETE FROM vehicles WHERE vehicle_number LIKE 'DEMO-%'`)).rowCount ?? 0;
+    const mapped = (await client.query('SELECT vehicle_id, samiti_id FROM vehicle_samiti_mappings')).rows;
+    const free = samitis.filter(s => !mapped.some(m => m.samiti_id === s));
     const owner = new Map<number, string>();
-    mapped.rows.forEach(m => owner.set(m.samiti_id, vehicles.find(v => v.id === m.vehicle_id)!.owner));
-    if (empty.length) for (const [i, samiti] of free.entries()) {
-      const v = empty[Math.floor(i * empty.length / free.length)];
+    mapped.forEach(m => {
+      const v = vehicles.find(x => x.id === m.vehicle_id);
+      if (v) owner.set(m.samiti_id, v.owner);
+    });
+    const load = vehicles.map(v => ({ ...v, n: mapped.filter(m => m.vehicle_id === v.id).length }));
+    for (const samiti of free) {
+      if (!load.length) break;
+      const v = load.reduce((a, x) => (x.n < a.n ? x : a));
       await client.query('INSERT INTO vehicle_samiti_mappings (vehicle_id, samiti_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [v.id, samiti]);
+      v.n++;
       owner.set(samiti, v.owner);
     }
 
@@ -131,42 +151,77 @@ async function main() {
        FROM ins JOIN src USING (samiti_id, shift, entry_date)`,
       [JSON.stringify(rows), ids.get(tester.mobile)]);
 
-    // 5. Distributor orders. All marked paid so no distributor is blocked from ordering.
-    const products = (await client.query('SELECT id, price::float AS price FROM products WHERE is_available ORDER BY id')).rows;
+    // 5. Distributor orders: each month of milk records is topped up to about MONTHLY_SALES.
+    //    All marked paid so no distributor is blocked from ordering. Running again adds nothing twice.
+    const products = (await client.query('SELECT id, price::float AS price, category FROM products WHERE is_available ORDER BY id')).rows;
     if (!products.length) throw new Error('No products found.');
-    // Each distributor keeps a few regular products so the charts show clear leaders.
-    const regular = [...products].sort(() => Math.random() - 0.5).slice(0, 8);
-    let orders = 0;
-    for (const d of distributors) {
-      const distributor = ids.get(d.mobile)!;
-      // Running the script again does not add a second set of orders.
-      const done = await client.query('SELECT 1 FROM orders WHERE distributor_id = $1 AND notes = $2 LIMIT 1', [distributor, NOTE]);
-      if (done.rowCount) continue;
-      for (const day of days) {
-        if (Math.random() > 0.75) continue;
-        const chosen = new Map<number, number>();
-        const lines = whole(2, 5);
-        for (let i = 0; i < lines; i++) {
-          const from = Math.random() < 0.7 ? regular : products;
-          const p = from[whole(0, from.length - 1)];
-          chosen.set(p.id, p.price);
+    const inCategory = new Map<string, number>();
+    products.forEach(p => inCategory.set(p.category, (inCategory.get(p.category) ?? 0) + 1));
+    const weights = products.map(p => (SHARE[p.category] ?? 1) / inCategory.get(p.category)!);
+    const totalWeight = weights.reduce((a, b) => a + b, 0);
+
+    const salesDays: string[] = (await client.query(
+      `SELECT TO_CHAR(d, 'YYYY-MM-DD') AS d FROM generate_series((SELECT MIN(entry_date) FROM milk_entries),
+         (NOW() AT TIME ZONE 'Asia/Kolkata')::date - 1, '1 day') d`)).rows.map(r => r.d);
+    const sold = new Map<string, number>((await client.query(
+      `SELECT TO_CHAR(created_at + INTERVAL '5 hours 30 minutes', 'YYYY-MM-DD') AS d, SUM(total_amount)::float AS v
+       FROM orders GROUP BY 1`)).rows.map(r => [r.d, r.v]));
+    const buyers = distributors.map(d => ids.get(d.mobile)!);
+
+    const newOrders: { ref: number; distributor: number; total: number; due: string; at: string; items: any[] }[] = [];
+    for (const day of salesDays) {
+      const date = new Date(`${day}T00:00:00Z`);
+      const inMonth = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+      const base = MONTHLY_SALES / inMonth;
+      const have = sold.get(day) ?? 0;
+      if (have >= base * 0.8) continue;
+      const target = base * between(0.92, 1.08) * (date.getUTCDay() === 0 ? 1.06 : 0.99) - have;
+
+      const today = [...buyers].sort(() => Math.random() - 0.5).slice(0, Math.min(buyers.length, whole(5, 7)))
+        .map(distributor => ({ distributor, items: new Map<number, number>() }));
+      products.forEach((p, i) => {
+        const wanted = target * weights[i] / totalWeight * between(0.8, 1.2) / p.price;
+        let packs = Math.floor(wanted) + (Math.random() < wanted % 1 ? 1 : 0);
+        // Large amounts are split between up to three distributors
+        const parts = Math.min(packs, packs > 10 ? 3 : 1);
+        const start = whole(0, today.length - 1);
+        for (let k = 0; k < parts; k++) {
+          const quantity = Math.ceil(packs / (parts - k));
+          packs -= quantity;
+          today[(start + k) % today.length].items.set(p.id, quantity);
         }
-        const items = [...chosen].map(([product_id, price]) => {
-          const quantity = price < 40 ? whole(20, 60) : price < 150 ? whole(6, 24) : whole(2, 8);
+      });
+      for (const o of today) {
+        if (!o.items.size) continue;
+        const items = [...o.items].map(([product_id, quantity]) => {
+          const price = products.find(p => p.id === product_id)!.price;
           return { product_id, quantity, price, subtotal: Number((price * quantity).toFixed(2)) };
         });
-        const at = istTime(day, whole(7, 11), whole(0, 59));
-        const o = await client.query(
-          `INSERT INTO orders (distributor_id, total_amount, status, due_date, paid_at, notes, created_at)
-           VALUES ($1, $2, 'paid', $3::date + 1, $4::timestamp + INTERVAL '1 day', $5, $4) RETURNING id`,
-          [distributor, items.reduce((s, i) => s + i.subtotal, 0).toFixed(2), day, at, NOTE]);
-        for (const i of items) {
-          await client.query('INSERT INTO order_items (order_id, product_id, quantity, unit_price, subtotal) VALUES ($1, $2, $3, $4, $5)',
-            [o.rows[0].id, i.product_id, i.quantity, i.price, i.subtotal]);
-        }
-        orders++;
+        newOrders.push({
+          ref: newOrders.length, distributor: o.distributor, due: day, at: istTime(day, whole(7, 11), whole(0, 59)),
+          total: Number(items.reduce((s, i) => s + i.subtotal, 0).toFixed(2)), items,
+        });
       }
     }
+
+    // Saved in large groups so a cloud database does not take thousands of round trips
+    for (let i = 0; i < newOrders.length; i += 400) {
+      const chunk = newOrders.slice(i, i + 400);
+      const numbers = (await client.query(
+        `SELECT nextval(pg_get_serial_sequence('orders', 'id'))::int AS id FROM generate_series(1, $1)`, [chunk.length])).rows;
+      const withId = chunk.map((o, k) => ({ ...o, id: numbers[k].id }));
+      await client.query(
+        `INSERT INTO orders (id, distributor_id, total_amount, status, due_date, paid_at, notes, created_at)
+         SELECT id, distributor, total, 'paid', due + 1, at + INTERVAL '1 day', $2, at
+         FROM json_to_recordset($1::json) AS x(id int, distributor int, total numeric, due date, at timestamp)`,
+        [JSON.stringify(withId.map(({ items, ...o }) => o)), NOTE]);
+      await client.query(
+        `INSERT INTO order_items (order_id, product_id, quantity, unit_price, subtotal)
+         SELECT order_id, product_id, quantity, price, subtotal
+         FROM json_to_recordset($1::json) AS x(order_id int, product_id int, quantity numeric, price numeric, subtotal numeric)`,
+        [JSON.stringify(withId.flatMap(o => o.items.map(it => ({ ...it, order_id: o.id }))))]);
+    }
+    const orders = newOrders.length;
 
     // 6. Waste records: a few each week, so the waste page has something to analyse.
     await client.query(fs.readFileSync(path.join(process.cwd(), 'src', 'db', 'migrations', '006_waste.sql'), 'utf8'));
@@ -207,9 +262,40 @@ async function main() {
       }
     }
 
+    // 7. Stock batches for the last three weeks, sized from the orders. A few products are
+    //    over-made on purpose, so the plan page shows stock at risk.
+    await client.query(fs.readFileSync(path.join(process.cwd(), 'src', 'db', 'migrations', '007_planning.sql'), 'utf8'));
+    await client.query('DELETE FROM stock_batches WHERE notes = $1', [NOTE]);
+    const recent = salesDays.slice(-28);
+    const lines = await client.query(
+      `SELECT TO_CHAR(o.created_at + INTERVAL '5 hours 30 minutes', 'YYYY-MM-DD') AS d, i.product_id AS id, SUM(i.quantity)::float AS qty
+       FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.created_at >= $1::date - 1 GROUP BY 1, 2`, [recent[0]]);
+    const ordered = new Map<string, number>(lines.rows.map(r => [`${r.id}|${r.d}`, r.qty]));
+    const made: any[] = [];
+    const span = salesDays.slice(-21);
+    for (const [n, p] of (await productList(client)).entries()) {
+      const rate = recent.reduce((s, d) => s + (ordered.get(`${p.id}|${d}`) ?? 0), 0) / recent.length;
+      if (!rate) continue;
+      const every = p.shelf > 30 ? 10 : 2;
+      for (let i = 0; i < span.length; i += every) {
+        const window = span.slice(i, i + every);
+        let base = window.reduce((s, d) => s + (ordered.get(`${p.id}|${d}`) ?? 0), 0);
+        if (window.length < every) base = Math.max(base, rate * every);
+        const quantity = Math.round(base * (n % 7 === 0 && i > 17 ? between(1.8, 2.4) : between(1, 1.04)));
+        if (quantity > 0) made.push({ product_id: p.id, made: span[i], shelf: p.shelf, quantity });
+      }
+    }
+    await client.query(
+      `INSERT INTO stock_batches (product_id, made_date, expiry_date, quantity, notes)
+       SELECT product_id, made, made + shelf - 1, quantity, $2
+       FROM json_to_recordset($1::json) AS x(product_id int, made date, shelf int, quantity numeric)`,
+      [JSON.stringify(made), NOTE]);
+    const batches = made.length;
+
     await client.query('COMMIT');
     console.log(`Done. Users: ${accounts.length}. Days: ${days[0]} to ${days[days.length - 1]}.`);
-    console.log(`Added ${milk.rowCount} milk entries with fat/SNF, ${orders} orders and ${waste} waste records.`);
+    console.log(`Removed ${removed} DEMO vehicles.`);
+    console.log(`Added ${milk.rowCount} milk entries with fat/SNF, ${orders} orders, ${waste} waste records and ${batches} stock batches.`);
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
     throw e;

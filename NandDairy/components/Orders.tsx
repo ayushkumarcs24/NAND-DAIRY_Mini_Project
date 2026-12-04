@@ -15,6 +15,7 @@ export default function Orders({ admin }: { admin?: boolean }) {
   const [orders, setOrders] = useState<any[] | null>(null);
   const [filter, setFilter] = useState('all');
   const [open, setOpen] = useState<any>(null);
+  const [shown, setShown] = useState(50);      // long lists are drawn a part at a time
   const [items, setItems] = useState<any[] | null>(null);
 
   const load = useCallback(() => {
@@ -38,13 +39,13 @@ export default function Orders({ admin }: { admin?: boolean }) {
 
   return (
     <Page title={admin ? 'Orders' : 'My orders'} subtitle={admin ? undefined : 'Payment is due one day after the order.'}>
-      <Segmented value={filter} onChange={setFilter} options={[
+      <Segmented value={filter} onChange={v => { setFilter(v); setShown(50); }} options={[
         { value: 'all', label: 'All' }, { value: 'pending', label: 'Pending' },
         { value: 'overdue', label: 'Overdue' }, { value: 'paid', label: 'Paid' },
       ]} />
       {!orders ? <Loading /> : (
         <Card flush>
-          <Table rows={list} onRow={view} minWidth={admin ? 760 : 520} empty="No orders here." columns={[
+          <Table rows={list.slice(0, shown)} onRow={view} minWidth={admin ? 760 : 520} empty="No orders here." columns={[
             { title: 'Order', flex: 0.7, render: o => <Text style={s.strong}>#{o.id}</Text> },
             ...(admin ? [{ title: 'Distributor', flex: 1.6, render: (o: any) => o.distributor_name }] : []),
             { title: 'Placed', render: o => fmtDate(o.created_at) },
@@ -55,6 +56,10 @@ export default function Orders({ admin }: { admin?: boolean }) {
               ? <Text style={s.hint}>Paid {fmtDate(o.paid_at, false)}</Text>
               : <Button small kind="secondary" label="Mark paid" onPress={() => markPaid(o.id)} /> }] : []),
           ]} />
+          {list.length > shown && (
+            <Button kind="secondary" label={`Show more (${num(Math.min(shown, list.length))} of ${num(list.length)})`}
+              onPress={() => setShown(n => n + 100)} />
+          )}
         </Card>
       )}
 

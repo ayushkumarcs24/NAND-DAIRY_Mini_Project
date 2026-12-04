@@ -5,6 +5,7 @@ export default function AdminLayout() {
   return <Shell role="Admin" items={[
     { href: '/(admin)/overview', label: 'Overview', icon: I.Overview },
     { href: '/(admin)/forecast', label: 'Forecasts', icon: I.Forecast, group: 'Insights' },
+    { href: '/(admin)/planning', label: 'Stock plan', icon: I.Plan, group: 'Insights' },
     { href: '/(admin)/sales', label: 'Sales', icon: I.BarChart, group: 'Insights' },
     { href: '/(admin)/waste', label: 'Waste', icon: I.Recycle, group: 'Insights' },
     { href: '/(admin)/distributor-orders', label: 'Orders', icon: I.Orders, group: 'Operations' },

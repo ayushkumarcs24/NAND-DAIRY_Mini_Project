@@ -2,6 +2,7 @@ import express, { Response } from 'express';
 import { pool } from '../db/pool';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { requireRole } from '../middleware/roleGuard';
+import { stock } from '../lib/stock';
 
 const router = express.Router();
 router.use(authenticateToken);
@@ -18,12 +19,17 @@ const STAGES: Record<string, string> = {
   collection: 'Collection at samiti', transport: 'On the vehicle', testing: 'Quality testing',
   processing: 'Processing', storage: 'Cold storage', distributor: 'With distributor',
 };
-const ACTIONS: Record<string, { label: string; recovers?: boolean }> = {
-  processed: { label: 'Made into another product', recovers: true },
-  discount:  { label: 'Sold early at a lower price', recovers: true },
-  returned:  { label: 'Sent back to sender' },
-  biogas:    { label: 'Sent to biogas or compost' },
-  discarded: { label: 'Thrown away through treated drain' },
+const ACTIONS: Record<string, { label: string; recovers?: boolean; steps: string }> = {
+  processed: { label: 'Made into another product', recovers: true,
+    steps: 'Only for milk that passes the lab check. Keep it chilled, process it the same day and record the new batch.' },
+  discount:  { label: 'Sold early at a lower price', recovers: true,
+    steps: 'Only before the last selling date. Offer it to nearby buyers first and keep it cold until it is handed over.' },
+  returned:  { label: 'Sent back to sender',
+    steps: 'Label the can or crate "not for use", keep it apart from good stock and note the reason for the samiti or plant.' },
+  biogas:    { label: 'Sent to biogas or compost',
+    steps: 'Empty the packs first. Put the contents into the digester or compost pit in small lots, and send the washed plastic to a recycler.' },
+  discarded: { label: 'Thrown away through treated drain',
+    steps: 'Never into an open drain, field or river, because milk pollutes water heavily. Send it to the effluent treatment plant a little at a time.' },
 };
 const SPOILT = ['returned', 'biogas', 'discarded'];
 
@@ -146,6 +152,14 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       byStage: group(r => r.stage, k => STAGES[k] ?? k),
       byItem: group(r => r.item_name),
       byAction: group(r => r.action, k => ACTIONS[k]?.label ?? k),
+      treatment: Object.entries(ACTIONS).map(([key, a]) => {
+        const mine = rows.filter(r => r.action === key);
+        return {
+          key, name: a.label, steps: a.steps, count: mine.length,
+          litres: money(mine.reduce((s, r) => s + (r.is_milk ? r.quantity : 0), 0)),
+          packs: money(mine.reduce((s, r) => s + (r.is_milk ? 0 : r.quantity), 0)),
+        };
+      }).filter(a => a.count),
       bySamiti: group(r => r.samiti),
       prevent: byReason.slice(0, 3).map(g => ({ reason: g.name, tip: REASONS[g.key]?.prevent ?? '' })),
       records: rows.map(r => ({
@@ -163,6 +177,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 router.post('/', async (req: AuthRequest, res: Response) => {
   const rule = RULES[req.user!.role];
   const { product_id, date, stage, reason, action, samiti_id, notes } = req.body ?? {};
+  const batch = Number(req.body?.batch_id) || null;
   const quantity = Number(req.body?.quantity);
   const recovered = Number(req.body?.recovered || 0);
   const isMilk = !product_id;
@@ -181,6 +196,9 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     return fail('Choose a date.');
   }
 
+  // Expired stock sent for treatment from the plan page names the batch it came from
+  if (batch && req.user!.role !== 'admin') return fail('Only the admin can clear a batch.', 403);
+
   try {
     const day = (await pool.query(
       `SELECT COALESCE($1::date, ${today}) BETWEEN ${today} - 60 AND ${today} AS ok,
@@ -194,16 +212,21 @@ router.post('/', async (req: AuthRequest, res: Response) => {
       if (!p.rows[0]) return fail('Product not found.');
       name = p.rows[0].name; unit = 'packs'; price = p.rows[0].price;
     }
+    if (batch) {
+      const found = (await stock(day.d)).find(b => b.id === batch);
+      if (!found || found.product_id !== Number(product_id)) return fail('Batch not found.');
+      if (quantity > found.left + 0.001) return fail(`Only ${Math.floor(found.left)} packs are left in that batch.`);
+    }
     const value = Number((quantity * price).toFixed(2));
     if (recovered > value) return fail(`The amount got back cannot be more than ₹${value}.`);
 
     const r = await pool.query(
       `INSERT INTO waste_records (record_date, product_id, item_name, is_milk, quantity, unit, stage, reason, action,
-         samiti_id, value_amount, recovered_amount, notes, entered_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
+         samiti_id, value_amount, recovered_amount, notes, entered_by, batch_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING id`,
       [day.d, isMilk ? null : Number(product_id), name, isMilk, quantity, unit, stage, reason, action,
         isMilk && samiti_id ? Number(samiti_id) : null, value, recovered,
-        String(notes || '').trim().slice(0, 300) || null, req.user!.id]);
+        String(notes || '').trim().slice(0, 300) || null, req.user!.id, batch]);
     res.status(201).json({ id: r.rows[0].id, value });
   } catch (error: any) {
     if (error.code === '23503') return fail('Samiti not found.');

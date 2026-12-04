@@ -36,3 +36,4 @@ export { default as Milk } from 'lucide-react-native/icons/milk';
 export { default as Droplet } from 'lucide-react-native/icons/droplet';
 export { default as Recycle } from 'lucide-react-native/icons/recycle';
 export { default as LogIn } from 'lucide-react-native/icons/log-in';
+export { default as Plan } from 'lucide-react-native/icons/calendar-check';

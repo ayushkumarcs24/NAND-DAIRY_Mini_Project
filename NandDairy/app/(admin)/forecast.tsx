@@ -2,130 +2,97 @@ import React, { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 import api from '../../services/api';
 import { C } from '../../constants/Theme';
-import { Button, Card, Empty, Loading, Notice, Page, Row, Segmented, Select, Stats, Table, Tabs, s } from '../../components/ui';
-import { Download } from '../../components/icons';
+import { Card, Empty, Loading, Notice, Page, Segmented, Stats, Table, Tabs, s } from '../../components/ui';
 import Chart from '../../components/Chart';
-import { downloadCsv, errMsg, fmtDate, money, num } from '../../utils/format';
+import ForecastStudy from '../../components/ForecastStudy';
+import { errMsg, fmtDate, num } from '../../utils/format';
 
-type Model = {
-  data_note: string; unit: string; dp: number; last_data_date: string; assumption: string;
-  best_method: string; test_days: number; metrics: Record<string, { MAE: number; RMSE: number; MAPE: number }>;
-  history: { dates: string[]; values: number[] };
-  future_dates: string[]; future: Record<string, number[]>; backtest: Record<string, number[]>;
-};
-
-// Distributor rate per unit, taken from the rate chart, to estimate sales value
-const RATE: Record<string, [number, string]> = {
-  Milk: [58, 'Standard Milk 1 L'], Curd: [104, 'Dahi 1 kg'], Paneer: [400, 'Paneer 500 g, two packs'], Ghee: [650, 'Ghee 1 L'],
-};
-const METHOD_COLOR: Record<string, string> = {
-  'SARIMAX': C.primary, 'SARIMAX + XGBoost': C.teal, '7-day average': C.gold, 'Last week repeated': C.grey,
+type View_ = 'milk' | 'demand' | 'price';
+const INFO: Record<View_, { unit: string; dp: number; from: string; total: string }> = {
+  milk: { unit: 'L', dp: 0, from: 'the milk entries recorded at the samitis', total: 'Expected collection' },
+  demand: { unit: 'L', dp: 0, from: 'distributor orders, counted as litres of milk', total: 'Milk needed for orders' },
+  price: { unit: '₹/L', dp: 2, from: 'the fat and SNF results of each entry', total: 'Average price' },
 };
 
 export default function Forecasts() {
-  const [data, setData] = useState<{ milk: any; price: any; sales: any } | null>(null);
+  const [mode, setMode] = useState<'live' | 'study'>('live');
+  const [data, setData] = useState<any>(null);
   const [error, setError] = useState('');
-  const [view, setView] = useState<'milk' | 'price' | 'sales'>('milk');
-  const [product, setProduct] = useState('Milk');
-  const [days, setDays] = useState(14);
-  const [range, setRange] = useState(60);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [view, setView] = useState<View_>('milk');
+  const [days, setDays] = useState(7);
 
   useEffect(() => {
-    Promise.all([api.get('/forecast'), api.get('/forecast/price'), api.get('/forecast/sales')])
-      .then(([milk, price, sales]) => setData({ milk: milk.data, price: price.data, sales: sales.data }))
-      .catch(e => setError(errMsg(e, 'Could not load the forecasts. The server may need to be updated.')));
+    api.get('/forecast/live').then(r => setData(r.data))
+      .catch(e => setError(errMsg(e, 'Could not load the forecast. The server may need to be updated.')));
   }, []);
 
-  const title = 'Forecasts';
-  if (error) return <Page title={title}><Card><Empty text={error} /></Card></Page>;
-  if (!data) return <Page title={title}><Loading /></Page>;
+  const top = <Segmented value={mode} onChange={setMode} options={[
+    { value: 'live', label: 'From your records' }, { value: 'study', label: 'SARIMAX study' },
+  ]} />;
+  if (mode === 'study') return <ForecastStudy top={top} />;
 
-  const m: Model = view === 'milk' ? { ...data.milk, unit: 'L', dp: 0 }
-    : view === 'price' ? { ...data.price, unit: '₹/L', dp: 2 }
-    : { ...data.sales.products[product], data_note: data.sales.data_note, dp: 0 };
-  const methods = Object.keys(m.metrics);
-  const method = chosen && m.metrics[chosen] ? chosen : m.best_method;
+  const shell = (children: React.ReactNode) => <Page title="Forecasts">{top}{children}</Page>;
+  if (error) return shell(<Card><Empty text={error} /></Card>);
+  if (!data) return shell(<Loading />);
 
-  const next = m.future[method].slice(0, days);
-  const dates = m.future_dates.slice(0, days);
-  const avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+  const info = INFO[view];
+  const m = data[view];
+  const tabs = <Tabs value={view} onChange={setView} options={[
+    { value: 'milk', label: 'Milk supply' }, { value: 'demand', label: 'Product demand' }, { value: 'price', label: 'Milk price' },
+  ]} />;
+  if (!m) return shell(<>{tabs}<Card><Empty text={`At least 14 days of records are needed. This forecast uses ${info.from}.`} /></Card></>);
+
+  const next: number[] = m.future[m.best_method].slice(0, days);
+  const dates: string[] = m.future_dates.slice(0, days);
   const total = next.reduce((a, b) => a + b, 0);
-  const change = (avg(next) / avg(m.history.values.slice(-days)) - 1) * 100;
+  const value = (v: number) => view === 'price' ? `₹${num(v, 2)}` : `${num(v)} L`;
+  const past: number[] = m.history.values.slice(-45);
+  const methods = Object.keys(m.metrics);
 
-  const past = m.history.values.slice(-range);
-  const pastDates = m.history.dates.slice(-range);
-  const gap = Array(past.length - 1).fill(null);
-
-  const value = (v: number) => view === 'price' ? `₹${num(v, 2)}` : `${num(v)} ${m.unit}`;
-
-  const stats = [
-    { label: `${fmtDate(dates[0], false)} (first day)`, value: value(next[0]) },
-    { label: `Daily average, ${days} days`, value: value(avg(next)),
-      hint: `${change >= 0 ? '+' : '−'}${Math.abs(change).toFixed(1)}% against the last ${days} recorded days` },
-    view === 'milk'
-      ? { label: `Total collection, ${days} days`, value: `${num(total)} L`,
-          hint: `About ${money(Math.round(next.reduce((a, q, i) => a + q * data.price.future[data.price.best_method][i], 0)))} payable at the predicted price` }
-      : view === 'price'
-        ? { label: 'Highest price', value: `₹${num(Math.max(...next), 2)}`, hint: `Lowest ₹${num(Math.min(...next), 2)} per litre` }
-        : { label: `Sales value, ${days} days`, value: money(Math.round(total * (RATE[product]?.[0] || 0))),
-            hint: `At ₹${RATE[product]?.[0]} (${RATE[product]?.[1]})` },
-    { label: 'Typical error (MAPE)', value: `${m.metrics[method].MAPE}%`, hint: 'On days the model had not seen' },
-  ];
-
-  return (
-    <Page title={title}
-      action={<Button kind="secondary" icon={Download} label="Export CSV"
-        onPress={() => downloadCsv(`forecast_${view === 'sales' ? product : view}.csv`,
-          [['Date', `Predicted (${m.unit})`, 'Method'], ...dates.map((d, i) => [d, next[i], method])])} />}>
-      <Tabs value={view} onChange={v => { setView(v); setChosen(null); }} options={[
-        { value: 'milk', label: 'Milk quantity' }, { value: 'price', label: 'Milk price' }, { value: 'sales', label: 'Product sales' },
+  return shell(
+    <>
+      {tabs}
+      <Segmented value={days} onChange={setDays} options={[{ value: 7, label: 'Next 7 days' }, { value: 14, label: 'Next 14 days' }]} />
+      {m.stale_days > 2 && <Notice text={`The latest complete record is from ${fmtDate(m.last_data_date)}. Enter the missing days for a better forecast.`} />}
+      <Stats items={[
+        { label: `${info.total}, ${days} days`, value: view === 'price' ? value(total / days) : value(total) },
+        { label: `Next day (${fmtDate(dates[0], false)})`, value: value(next[0]) },
+        view === 'demand'   // orders have very small days, where a percentage error is misleading
+          ? { label: 'Typical error (MAE)', value: `${num(m.metrics[m.best_method].MAE)} L a day`, hint: `Tested on the last ${m.test_days} days` }
+          : { label: 'Typical error (MAPE)', value: `${m.metrics[m.best_method].MAPE}%`, hint: `Tested on the last ${m.test_days} days` },
+        { label: 'Days of records used', value: num(m.days_used), hint: `Up to ${fmtDate(m.last_data_date)}` },
       ]} />
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <Row style={{ alignItems: 'flex-end' }}>
-          {view === 'sales' && (
-            <Select label="Product" width={160} value={product} onChange={v => { setProduct(v); setChosen(null); }}
-              options={Object.keys(data.sales.products).map(p => ({ value: p, label: p }))} />
-          )}
-          <Select label="Method" width={260} value={method} onChange={setChosen}
-            options={methods.map(k => ({ value: k, label: k === m.best_method ? `${k} (most accurate)` : k }))} />
-        </Row>
-        <Segmented value={days} onChange={setDays} options={[{ value: 7, label: '7 days' }, { value: 14, label: '14 days' }]} />
-      </Row>
-      <Notice tone={view === 'sales' && data.sales.simulated ? 'warning' : 'neutral'}
-        text={`${m.data_note} Records end on ${fmtDate(m.last_data_date)}, so the prediction starts on the next day.`} />
-      <Stats items={stats} />
 
-      <Card title="Recorded and predicted"
-        right={<Segmented value={range} onChange={setRange} options={[{ value: 30, label: '30 days' }, { value: 60, label: '60 days' }, { value: 180, label: '180 days' }]} />}>
-        <Chart unit={m.unit} dp={m.dp} dates={[...pastDates, ...dates]} series={[
+      {view === 'demand' && m.metrics[m.best_method].MAE > 0.5 * (total / days) && (
+        <Notice text="Orders change a lot from day to day, so treat this demand forecast as rough." />
+      )}
+
+      <Card title="Recorded and predicted" description={`Worked out now from ${info.from}`}>
+        <Chart unit={info.unit} dp={info.dp} dates={[...m.history.dates.slice(-45), ...dates]} series={[
           { name: 'Recorded', color: C.text, values: [...past, ...dates.map(() => null)] },
-          { name: 'Predicted', color: METHOD_COLOR[method], dashed: true, values: [...gap, past[past.length - 1], ...next] },
+          { name: 'Predicted', color: C.primary, dashed: true, values: [...Array(past.length - 1).fill(null), past[past.length - 1], ...next] },
         ]} />
       </Card>
 
-      <Card title="Accuracy test" description={`${method} against what actually happened in the last ${m.test_days} days`}>
-        <Chart unit={m.unit} dp={m.dp} dates={m.history.dates.slice(-m.test_days)} series={[
-          { name: 'Actual', color: C.text, values: m.history.values.slice(-m.test_days) },
-          { name: method, color: METHOD_COLOR[method], values: m.backtest[method] },
-        ]} />
-      </Card>
+      {view === 'demand' && (
+        <Card title="Packs expected in the next 7 days" description={`Each product's share of the last ${data.orderDays} days of orders, adjusted by the forecast`} flush>
+          <Table rows={data.products as any[]} columns={[
+            { title: 'Product', flex: 2, render: p => <Text style={s.strong}>{p.name}</Text> },
+            { title: 'Packs a day', right: true, render: p => p.perDay },
+            { title: 'Packs in 7 days', right: true, render: p => num(p.week) },
+            { title: 'Milk needed', right: true, render: p => `${num(p.milk)} L` },
+          ]} />
+        </Card>
+      )}
 
-      <Card title="Method comparison" description="Lower is better. Select a row to use that method." flush>
-        <Table rows={methods} selected={methods.indexOf(method)} onRow={k => setChosen(k)} minWidth={440} columns={[
+      <Card title="Method comparison" description={`${m.best_method} had the smallest error, so it is used above. Lower is better.`} flush>
+        <Table rows={methods} selected={methods.indexOf(m.best_method)} minWidth={440} columns={[
           { title: 'Method', flex: 2, render: k => <Text style={s.strong}>{k}</Text> },
           { title: 'MAE', right: true, render: k => m.metrics[k].MAE },
           { title: 'RMSE', right: true, render: k => m.metrics[k].RMSE },
           { title: 'MAPE %', right: true, render: k => m.metrics[k].MAPE },
         ]} />
       </Card>
-
-      <Card title="Daily values" description={m.assumption} flush>
-        <Table rows={dates.map((date, i) => ({ date, v: next[i] }))} columns={[
-          { title: 'Date', flex: 2, render: r => fmtDate(r.date) },
-          { title: 'Predicted', right: true, render: r => value(r.v) },
-        ]} />
-      </Card>
-    </Page>
+    </>
   );
 }

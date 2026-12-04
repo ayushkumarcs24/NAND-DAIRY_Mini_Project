@@ -14,6 +14,7 @@ import orderRoutes from './routes/orders';
 import forecastRoutes from './routes/forecast';
 import salesRoutes from './routes/sales';
 import wasteRoutes from './routes/waste';
+import planningRoutes from './routes/planning';
 import { pool } from './db/pool';
 
 dotenv.config();
@@ -63,6 +64,7 @@ app.use('/api/orders',       orderRoutes);
 app.use('/api/forecast',     forecastRoutes);
 app.use('/api/sales',        salesRoutes);
 app.use('/api/waste',        wasteRoutes);
+app.use('/api/planning',     planningRoutes);
 
 // ── 404 Handler ───────────────────────────────────────────────────────────
 app.use((_req: Request, res: Response) => {
