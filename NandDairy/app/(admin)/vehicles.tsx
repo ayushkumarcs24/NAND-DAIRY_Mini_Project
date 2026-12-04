@@ -81,7 +81,7 @@ export default function Vehicles() {
               {editing.samitis.length === 0 && <Text style={s.hint}>None yet.</Text>}
               {editing.samitis.map((x: any) => (
                 <Pressable key={x.samiti_id} accessibilityRole="button" accessibilityLabel={`Remove ${x.samiti_name}`}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: C.strong, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, marginRight: 10 }}
                   onPress={() => run(() => api.delete(`/vehicles/${editing.id}/samitis/${x.samiti_id}`), `${x.samiti_name} removed`)}>
                   <Text style={s.td}>{x.samiti_name}</Text>
                   <Close size={13} color={C.muted} />

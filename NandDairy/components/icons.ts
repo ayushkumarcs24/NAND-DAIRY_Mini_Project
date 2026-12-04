@@ -32,3 +32,6 @@ export { default as EyeOff } from 'lucide-react-native/icons/eye-off';
 export { default as Cart } from 'lucide-react-native/icons/shopping-cart';
 export { default as Refresh } from 'lucide-react-native/icons/refresh-cw';
 export { default as Inbox } from 'lucide-react-native/icons/inbox';
+export { default as Milk } from 'lucide-react-native/icons/milk';
+export { default as Droplet } from 'lucide-react-native/icons/droplet';
+export { default as LogIn } from 'lucide-react-native/icons/log-in';

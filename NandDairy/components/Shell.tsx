@@ -21,7 +21,7 @@ export default function Shell({ role, items }: { role: string; items: NavItem[] 
     return (
       <Pressable key={it.href} onPress={() => router.replace(it.href as any)} accessibilityRole="link"
         style={(state: any) => wide
-          ? [st.sideLink, state.hovered && { backgroundColor: C.soft }, on && { backgroundColor: C.primarySoft }]
+          ? [st.sideLink, state.hovered && !on && { opacity: 0.65 }]
           : st.tab}>
         <it.icon size={wide ? 17 : 20} color={color} />
         <Text style={{ color: on ? C.primary : C.body, fontSize: wide ? 14 : 11, fontWeight: on ? '600' : '500' }}>{it.label}</Text>
@@ -81,17 +81,17 @@ export default function Shell({ role, items }: { role: string; items: NavItem[] 
 }
 
 const st = StyleSheet.create({
-  side: { width: 232, backgroundColor: C.white, borderRightWidth: 1, borderRightColor: C.border },
-  sideHead: { height: 64, justifyContent: 'center', paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.border },
-  sideLink: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, height: 36, borderRadius: R.control },
+  side: { width: 220, backgroundColor: C.white },
+  sideHead: { height: 76, justifyContent: 'center', paddingHorizontal: 22 },
+  sideLink: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, height: 34 },
   group: { fontSize: 12, color: C.faint, fontWeight: '500', paddingHorizontal: 10, paddingTop: 14, paddingBottom: 4 },
-  sideFoot: { padding: 12, gap: 8, borderTopWidth: 1, borderTopColor: C.border },
+  sideFoot: { paddingHorizontal: 22, paddingVertical: 16, gap: 10 },
   logo: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: C.border, backgroundColor: '#fff' },
   brand: { fontSize: 15, fontWeight: '600', color: C.text },
   role: { fontSize: 12, color: C.muted },
   user: { color: C.body, fontSize: 13, paddingHorizontal: 2 },
-  out: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: C.strong, borderRadius: R.control, paddingHorizontal: 12, height: 34 },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, backgroundColor: C.white, paddingHorizontal: 16, height: 58, borderBottomWidth: 1, borderBottomColor: C.border },
+  out: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32 },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, backgroundColor: C.white, paddingHorizontal: 16, height: 58 },
   bottom: { backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.border },
   tab: { alignItems: 'center', gap: 3, paddingVertical: 8, paddingHorizontal: 10, minWidth: 68 },
 });

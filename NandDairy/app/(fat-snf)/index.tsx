@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import api from '../../services/api';
-import { C, R } from '../../constants/Theme';
 import { Badge, Button, Card, Empty, Field, Loading, Page, Row, Select, Table, s, useToast } from '../../components/ui';
 import { Check, Left, Refresh, Right } from '../../components/icons';
 import { addDays, errMsg, fmtDate, localISO, money, num } from '../../utils/format';
@@ -60,7 +59,7 @@ export default function QualityTesting() {
             <View style={box}><Field label="SNF % (0 to 15)" value={snf} onChangeText={setSnf} keyboardType="decimal-pad" placeholder="8.5" /></View>
             <View style={box}><Field label="Rate per litre (₹)" value={rate} onChangeText={setRate} keyboardType="decimal-pad" placeholder="48.00" onSubmitEditing={submit} /></View>
           </Row>
-          <Row style={{ justifyContent: 'space-between', backgroundColor: C.head, borderRadius: R.control, borderWidth: 1, borderColor: C.border, padding: 12 }}>
+          <Row style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
             <Text style={s.td}>Amount payable for {num(current.milk_quantity_liters, 1)} L</Text>
             <Text style={s.statValue}>{Number(rate) > 0 ? money(Number(current.milk_quantity_liters) * Number(rate)) : '–'}</Text>
           </Row>

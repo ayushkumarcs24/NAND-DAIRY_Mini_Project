@@ -72,10 +72,10 @@ export default function Shop() {
             <View key={p.id} style={[st.card, { width: cardWidth }]}>
               <Pressable onPress={() => setDetail(p)} accessibilityRole="button" accessibilityLabel={`Details of ${p.name}`} style={st.photo}>
                 {p.image_url
-                  ? <Image source={{ uri: p.image_url }} style={{ width: cardWidth - 2, height: cardWidth - 2 }} />
-                  : <View style={{ height: cardWidth - 2, alignItems: 'center', justifyContent: 'center' }}><Package size={32} color={C.faint} /></View>}
+                  ? <Image source={{ uri: p.image_url }} style={{ width: cardWidth, height: cardWidth }} />
+                  : <View style={{ height: cardWidth, alignItems: 'center', justifyContent: 'center' }}><Package size={32} color={C.faint} /></View>}
               </Pressable>
-              <View style={{ padding: 12, gap: 8, flex: 1 }}>
+              <View style={{ paddingTop: 10, paddingBottom: 8, gap: 6, flex: 1, alignItems: 'flex-start' }}>
                 <Text style={[s.strong, { fontSize: 14 }]}>{p.name}</Text>
                 <View style={{ flex: 1 }} />
                 <Row style={{ gap: 6, alignItems: 'baseline' }}>
@@ -134,9 +134,9 @@ export default function Shop() {
 
 const st = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, width: '100%' },
-  card: { backgroundColor: C.white, borderRadius: R.card, borderWidth: 1, borderColor: C.border, overflow: 'hidden' },
-  photo: { backgroundColor: C.soft, borderBottomWidth: 1, borderBottomColor: C.border },
+  card: { gap: 2 },
+  photo: { backgroundColor: C.soft, borderRadius: R.card, overflow: 'hidden' },
   price: { fontSize: 17, fontWeight: '600', color: C.text },
-  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: C.strong, borderRadius: R.control, height: 32 },
-  step: { width: 34, height: 30, alignItems: 'center', justifyContent: 'center' },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32 },
+  step: { width: 28, height: 30, alignItems: 'center', justifyContent: 'center' },
 });

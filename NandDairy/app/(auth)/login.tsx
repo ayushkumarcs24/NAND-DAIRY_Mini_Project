@@ -1,35 +1,51 @@
-import React, { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import axios from 'axios';
 import { API_URL } from '../../constants/ApiHelper';
 import { useAuth } from '../../context/AuthContext';
-import { C, R } from '../../constants/Theme';
-import { Button, Field, Notice } from '../../components/ui';
+import { C } from '../../constants/Theme';
+import { Button, Notice, Select, useWide } from '../../components/ui';
+import Showcase, { PANEL } from '../../components/Showcase';
 import * as I from '../../components/icons';
 import { errMsg } from '../../utils/format';
 
-const PORTALS: { role: string; title: string; text: string; icon: I.LucideIcon }[] = [
-  { role: 'admin', title: 'Admin', text: 'Operations, forecasts and sales', icon: I.Shield },
-  { role: 'milk-entry', title: 'Milk collection', text: 'Record milk from each vehicle', icon: I.Truck },
-  { role: 'fat-snf', title: 'Quality testing', text: 'Enter fat, SNF and rate', icon: I.Flask },
-  { role: 'report', title: 'Reports', text: 'Daily reports and samiti bills', icon: I.Report },
-  { role: 'distributor', title: 'Distributor', text: 'Order products and track payment', icon: I.Store },
+const ROLES = [
+  { value: 'admin', label: 'Admin' },
+  { value: 'milk-entry', label: 'Milk collection' },
+  { value: 'fat-snf', label: 'Quality testing' },
+  { value: 'report', label: 'Reports' },
+  { value: 'distributor', label: 'Distributor' },
 ];
 
+// "Remember me" keeps the role and mobile number on this device, never the password
+const KEY = 'rememberedSignIn';
+const recall = (): { role?: string; mobile?: string } => {
+  try { return JSON.parse(globalThis.localStorage?.getItem(KEY) || '{}'); } catch { return {}; }
+};
+const keep = (value: object | null) => {
+  try { value ? globalThis.localStorage?.setItem(KEY, JSON.stringify(value)) : globalThis.localStorage?.removeItem(KEY); } catch {}
+};
+
 export default function Login() {
+  const wide = useWide();
   const router = useRouter();
   const params = useLocalSearchParams<{ role?: string }>();
-  const portal = PORTALS.find(p => p.role === params.role);
-  const [mobile, setMobile] = useState('');
+  const valid = (r?: string) => ROLES.some(x => x.value === r) ? r! : null;
+  const [saved] = useState(recall);
+  const [role, setRole] = useState(valid(params.role) || valid(saved.role) || 'admin');
+  const [mobile, setMobile] = useState(saved.mobile || '');
   const [password, setPassword] = useState('');
+  const [remember, setRemember] = useState(!!saved.mobile);
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [forgot, setForgot] = useState(false);
   const { signIn } = useAuth();
 
-  // Each role has its own sign-in address, e.g. /login?role=admin
-  const choose = (role: string) => { setError(''); setPassword(''); router.setParams({ role }); };
+  // Each role also has its own address, e.g. /login?role=distributor
+  useEffect(() => { if (valid(params.role)) setRole(params.role!); }, [params.role]);
+  const choose = (r: string) => { setRole(r); setError(''); router.setParams({ role: r }); };
 
   const submit = async () => {
     setError('');
@@ -37,7 +53,8 @@ export default function Login() {
     if (!password) { setError('Enter your password.'); return; }
     setLoading(true);
     try {
-      const { data } = await axios.post(`${API_URL}/auth/login`, { mobile_number: mobile, password, portal: portal!.role });
+      const { data } = await axios.post(`${API_URL}/auth/login`, { mobile_number: mobile, password, portal: role });
+      keep(remember ? { role, mobile } : null);
       await signIn(data.token, data.user.role, data.user.name);
     } catch (e) {
       setError(errMsg(e, 'Cannot reach the server. It may be starting up; try again in a minute.'));
@@ -45,64 +62,79 @@ export default function Login() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 16 }}>
-        <View style={st.panel}>
-          <View style={{ alignItems: 'center', gap: 8 }}>
+    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: wide ? PANEL : C.white }}>
+      {wide && <Showcase />}
+      <KeyboardAvoidingView style={[st.sheet, wide && st.sheetWide]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
+          <View style={st.header}>
             <Image source={require('../../assets/images/nand-dairy-logo.png')} style={st.logo} />
-            <Text accessibilityRole="header" style={st.heading}>
-              {portal ? `${portal.title} sign-in` : 'Sign in to Nand Dairy'}
-            </Text>
-            <Text style={st.sub}>{portal ? portal.text : 'Choose your role to continue'}</Text>
+            <Text style={st.brand}>Nand Dairy</Text>
           </View>
 
-          {!portal ? (
-            <View style={st.list}>
-              {PORTALS.map((p, i) => (
-                <Pressable key={p.role} onPress={() => choose(p.role)} accessibilityRole="button"
-                  style={(state: any) => [st.item, i > 0 && { borderTopWidth: 1, borderTopColor: C.border }, state.hovered && { backgroundColor: C.head }]}>
-                  <p.icon size={20} color={C.primary} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={st.itemTitle}>{p.title}</Text>
-                    <Text style={st.itemText}>{p.text}</Text>
-                  </View>
-                  <I.Right size={16} color={C.faint} />
-                </Pressable>
-              ))}
-            </View>
-          ) : (
-            <View style={{ gap: 14 }}>
-              <Field label="Mobile number" value={mobile} maxLength={10} keyboardType="numeric" autoComplete="tel"
-                onChangeText={t => setMobile(t.replace(/\D/g, ''))} placeholder="10-digit number" />
-              <View style={{ gap: 6 }}>
-                <Field label="Password" value={password} secureTextEntry={!show} autoCapitalize="none"
-                  onChangeText={setPassword} onSubmitEditing={submit} placeholder="Your password" />
-                <Pressable onPress={() => setShow(!show)} accessibilityRole="button" style={st.show}>
-                  {show ? <I.EyeOff size={14} color={C.muted} /> : <I.Eye size={14} color={C.muted} />}
-                  <Text style={st.itemText}>{show ? 'Hide password' : 'Show password'}</Text>
+          <View style={st.middle}>
+            <View style={st.form}>
+              <Text accessibilityRole="header" style={st.heading}>Sign In</Text>
+
+              <Select pill placeholder="Sign in as" value={role} onChange={choose} options={ROLES} />
+              <View style={st.pill}>
+                <TextInput style={st.input} value={mobile} maxLength={10} keyboardType="numeric" autoComplete="tel"
+                  onChangeText={t => setMobile(t.replace(/\D/g, ''))} placeholder="Mobile number"
+                  placeholderTextColor={C.muted} accessibilityLabel="Mobile number" />
+              </View>
+              <View style={st.pill}>
+                <TextInput style={st.input} value={password} secureTextEntry={!show} autoCapitalize="none"
+                  onChangeText={setPassword} onSubmitEditing={submit} placeholder="Password"
+                  placeholderTextColor={C.muted} accessibilityLabel="Password" />
+                <Pressable onPress={() => setShow(!show)} accessibilityRole="button" hitSlop={10}
+                  accessibilityLabel={show ? 'Hide password' : 'Show password'}>
+                  {show ? <I.Eye size={18} color={C.muted} /> : <I.EyeOff size={18} color={C.muted} />}
                 </Pressable>
               </View>
+
+              <View style={st.options}>
+                <Pressable onPress={() => setRemember(!remember)} accessibilityRole="checkbox"
+                  accessibilityState={{ checked: remember }} aria-checked={remember} accessibilityLabel="Remember me" style={st.remember}>
+                  <View style={[st.check, remember && { backgroundColor: C.primary, borderColor: C.primary }]}>
+                    {remember && <I.Check size={12} color="#fff" strokeWidth={3} />}
+                  </View>
+                  <Text style={{ fontSize: 13, color: C.text }}>Remember me</Text>
+                </Pressable>
+                <Pressable onPress={() => setForgot(!forgot)} accessibilityRole="button" hitSlop={8}>
+                  <Text style={{ fontSize: 13, color: C.primary }}>Forgot password?</Text>
+                </Pressable>
+              </View>
+              {forgot && <Notice tone="neutral" text="Passwords are managed by the dairy admin. Please ask the admin for help." />}
+
               {!!error && <Notice text={error} />}
-              <Button label="Sign in" onPress={submit} busy={loading} />
-              <Button label="Choose a different role" kind="ghost" icon={I.Left} onPress={() => choose('')} />
+              <Button label="Sign in" icon={I.LogIn} onPress={submit} busy={loading} style={st.submit} />
             </View>
-          )}
-        </View>
-        <Text style={[st.sub, { marginTop: 16 }]}>Nand Dairy, Samastipur, Bihar</Text>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          </View>
+
+          <View style={st.footer}>
+            <Text style={st.foot}>© {new Date().getFullYear()} Nand Dairy</Text>
+            <Text style={st.foot}>Samastipur, Bihar</Text>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const st = StyleSheet.create({
-  panel: { width: '100%', maxWidth: 400, backgroundColor: C.white, borderWidth: 1, borderColor: C.border, borderRadius: R.card, padding: 24, gap: 20 },
-  logo: { width: 64, height: 64, borderRadius: 32, borderWidth: 1, borderColor: C.border },
-  heading: { fontSize: 20, fontWeight: '600', color: C.text, textAlign: 'center' },
-  sub: { fontSize: 13, color: C.muted, textAlign: 'center' },
-  list: { borderWidth: 1, borderColor: C.border, borderRadius: R.control, overflow: 'hidden' },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
-  itemTitle: { fontSize: 14, fontWeight: '600', color: C.text },
-  itemText: { fontSize: 12, color: C.muted },
-  show: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
+  sheet: { flex: 1, backgroundColor: C.white },
+  sheetWide: { borderTopLeftRadius: 44, borderBottomLeftRadius: 44, overflow: 'hidden' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 40, paddingTop: 28 },
+  logo: { width: 36, height: 36, borderRadius: 18 },
+  brand: { fontSize: 20, fontWeight: '600', color: C.text, letterSpacing: -0.4 },
+  middle: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32, paddingVertical: 24 },
+  form: { width: '100%', maxWidth: 360, gap: 14 },
+  heading: { fontSize: 38, fontWeight: '400', color: C.text, letterSpacing: -1.2, marginBottom: 10 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, borderRadius: 999, paddingHorizontal: 22, borderWidth: 1, borderColor: '#E4E7EC' },
+  input: { flex: 1, alignSelf: 'stretch', fontSize: 14, color: C.text, minWidth: 0, outlineStyle: 'none' } as any,
+  options: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 6 },
+  remember: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
+  check: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: C.strong, alignItems: 'center', justifyContent: 'center' },
+  submit: { height: 50, borderRadius: 999, marginTop: 6, borderWidth: 0, backgroundImage: 'linear-gradient(180deg, #1257C9 20%, #3F86F0 100%)' } as any,
+  footer: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 40, paddingBottom: 24 },
+  foot: { fontSize: 12, color: C.faint },
 });

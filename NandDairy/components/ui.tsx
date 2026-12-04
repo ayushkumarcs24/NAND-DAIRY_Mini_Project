@@ -1,10 +1,11 @@
-import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput,
   TextInputProps, View, ViewStyle, useWindowDimensions,
 } from 'react-native';
 import { C, R } from '../constants/Theme';
 import * as I from './icons';
+import { useAuth } from '../context/AuthContext';
 import type { LucideIcon } from './icons';
 
 export const useWide = () => useWindowDimensions().width >= 960;
@@ -46,7 +47,7 @@ export function Card({ title, description, right, children, style, flush }: {
           {right}
         </View>
       )}
-      <View style={flush ? undefined : { padding: 16, gap: 14 }}>{children}</View>
+      <View style={flush ? undefined : { paddingTop: 12, gap: 14 }}>{children}</View>
     </View>
   );
 }
@@ -63,8 +64,8 @@ export function Button({ label, onPress, icon: Icon, kind = 'primary', busy, dis
     <Pressable accessibilityRole="button" accessibilityLabel={a11y || label} onPress={onPress} disabled={busy || disabled}
       style={state => [s.btn, small && s.btnSmall, !label && { width: small ? 32 : 40, paddingHorizontal: 0 },
         kind === 'primary' && { backgroundColor: C.primary, borderColor: C.primary },
-        kind === 'secondary' && { backgroundColor: C.white, borderColor: C.strong },
-        kind === 'danger' && { backgroundColor: C.white, borderColor: '#FDA29B' },
+        kind === 'secondary' && { borderColor: 'transparent', paddingHorizontal: label ? 6 : 0 },
+        kind === 'danger' && { borderColor: 'transparent' },
         kind === 'ghost' && { borderColor: 'transparent' },
         hover(state) && (kind === 'primary' ? { opacity: 0.92 } : { backgroundColor: C.soft }),
         (busy || disabled) && { opacity: 0.5 }, style]}>
@@ -83,7 +84,7 @@ export function Field({ label, style, icon: Icon, ...props }: TextInputProps & {
   return (
     <View style={{ gap: 6 }}>
       {!!label && <Text style={s.label}>{label}</Text>}
-      <View style={[s.inputBox, focus && { borderColor: C.primary }]}>
+      <View style={[s.inputBox, focus && { borderBottomColor: C.primary }]}>
         {Icon && <Icon size={16} color={C.faint} />}
         <TextInput placeholderTextColor={C.faint} accessibilityLabel={label || props.placeholder} {...props}
           onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} style={[s.input, style]} />
@@ -101,14 +102,13 @@ export function Segmented<T extends string | number>({ options, value, onChange 
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, maxWidth: '100%' }}>
       <View style={s.segment}>
-        {options.map((o, i) => {
+        {options.map(o => {
           const on = o.value === value;
           return (
             <Pressable key={String(o.value)} onPress={() => onChange(o.value)} accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              style={state => [s.segmentItem, i > 0 && { borderLeftWidth: 1, borderLeftColor: C.strong },
-                hover(state) && { backgroundColor: C.head }, on && { backgroundColor: C.primarySoft }]}>
-              <Text style={{ fontSize: 13, fontWeight: on ? '600' : '500', color: on ? C.primary : C.body }}>{o.label}</Text>
+              style={[s.segmentItem, on && { borderBottomColor: C.primary }]}>
+              <Text style={{ fontSize: 13, fontWeight: on ? '600' : '500', color: on ? C.primary : C.muted }}>{o.label}</Text>
             </Pressable>
           );
         })}
@@ -122,7 +122,7 @@ export function Tabs<T extends string>({ options, value, onChange }: {
   options: Option<T>[]; value: T; onChange: (v: T) => void;
 }) {
   return (
-    <View style={{ borderBottomWidth: 1, borderBottomColor: C.border }}>
+    <View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 20 }}>
         {options.map(o => {
           const on = o.value === value;
@@ -140,8 +140,8 @@ export function Tabs<T extends string>({ options, value, onChange }: {
 }
 
 /* Drop-down list with a search box when the list is long */
-export function Select<T extends string | number>({ label, options, value, onChange, placeholder = 'Select', width }: {
-  label?: string; options: Option<T>[]; value: T | null; onChange: (v: T) => void; placeholder?: string; width?: number;
+export function Select<T extends string | number>({ label, options, value, onChange, placeholder = 'Select', width, pill }: {
+  label?: string; options: Option<T>[]; value: T | null; onChange: (v: T) => void; placeholder?: string; width?: number; pill?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -152,9 +152,10 @@ export function Select<T extends string | number>({ label, options, value, onCha
       {!!label && <Text style={s.label}>{label}</Text>}
       <Pressable onPress={() => { setQuery(''); setOpen(true); }} accessibilityRole="button"
         accessibilityLabel={`${label || placeholder}: ${current?.label || 'not chosen'}`}
-        style={[s.inputBox, { justifyContent: 'space-between' }]}>
+        style={[s.inputBox, { justifyContent: 'space-between' },
+          pill && { height: 48, borderWidth: 1, borderBottomWidth: 1, borderColor: '#E4E7EC', borderBottomColor: '#E4E7EC', borderRadius: 999, paddingHorizontal: 22 }]}>
         <Text numberOfLines={1} style={{ fontSize: 14, color: current ? C.text : C.faint, flexShrink: 1 }}>
-          {current?.label || placeholder}
+          {pill && current ? `${placeholder}: ${current.label}` : current?.label || placeholder}
         </Text>
         <I.Down size={16} color={C.muted} />
       </Pressable>
@@ -195,8 +196,8 @@ const BADGE = {
   danger: [C.danger, C.dangerSoft], neutral: [C.body, C.soft], primary: [C.primary, C.primarySoft],
 } as const;
 export const Badge = ({ label, tone = 'neutral' }: { label: string; tone?: keyof typeof BADGE }) => (
-  <View style={[s.badge, { backgroundColor: BADGE[tone][1] }]}>
-    <Text style={{ color: BADGE[tone][0], fontSize: 12, fontWeight: '500' }}>{label}</Text>
+  <View style={s.badge}>
+    <Text style={{ color: BADGE[tone][0], fontSize: 13, fontWeight: '500' }}>{label}</Text>
   </View>
 );
 
@@ -210,7 +211,7 @@ export function Table<T>({ columns, rows, onRow, selected, minWidth = 0, empty =
   selected?: number; minWidth?: number; empty?: string;
 }) {
   const [width, setWidth] = useState(0);
-  const cell = (c: Column<T>) => [s.cell, { flex: c.flex ?? 1, alignItems: c.right ? 'flex-end' as const : 'flex-start' as const }];
+  const cell = (c: Column<T>) => [s.cell, c === columns[columns.length - 1] && { paddingRight: 0 }, { flex: c.flex ?? 1, alignItems: c.right ? 'flex-end' as const : 'flex-start' as const }];
   if (!rows.length) return <Empty text={empty} />;
   const content = (v: React.ReactNode) =>
     typeof v === 'string' || typeof v === 'number' ? <Text style={s.td}>{v}</Text> : v;
@@ -221,7 +222,7 @@ export function Table<T>({ columns, rows, onRow, selected, minWidth = 0, empty =
     return (
       <View onLayout={e => setWidth(e.nativeEvent.layout.width)}>
         {rows.map((row, n) => {
-          const base = [s.listRow, n === rows.length - 1 && { borderBottomWidth: 0 }, n === selected && { backgroundColor: C.primarySoft }];
+          const base = [s.listRow, n === rows.length - 1 && { borderBottomWidth: 0 }, n === selected && { backgroundColor: C.head }];
           const body = (
             <>
               <View style={{ alignItems: 'flex-start' }}>{content(first.render(row))}</View>
@@ -243,11 +244,11 @@ export function Table<T>({ columns, rows, onRow, selected, minWidth = 0, empty =
   return (
     <View onLayout={e => setWidth(e.nativeEvent.layout.width)}>
       <View>
-          <View style={[s.tr, { backgroundColor: C.head }]}>
+          <View style={s.tr}>
             {columns.map(c => <View key={c.title} style={cell(c)}><Text style={s.th}>{c.title}</Text></View>)}
           </View>
           {rows.map((row, n) => {
-            const base = [s.tr, n === rows.length - 1 && { borderBottomWidth: 0 }, n === selected && { backgroundColor: C.primarySoft }];
+            const base = [s.tr, n === rows.length - 1 && { borderBottomWidth: 0 }, n === selected && { backgroundColor: C.head }];
             const cells = columns.map(c => {
               const v = c.render(row);
               return <View key={c.title} style={cell(c)}>{content(v)}</View>;
@@ -295,7 +296,7 @@ export const Empty = ({ text }: { text: string }) => (
 );
 
 export const Notice = ({ text, tone = 'warning' }: { text: string; tone?: 'warning' | 'neutral' }) => (
-  <View style={[s.notice, tone === 'warning' && { backgroundColor: C.warningSoft, borderColor: '#FEDF89' }]}>
+  <View style={s.notice}>
     <I.Alert size={16} color={tone === 'warning' ? C.warning : C.muted} />
     <Text style={{ flex: 1, fontSize: 13, lineHeight: 18, color: tone === 'warning' ? C.warning : C.body }}>{text}</Text>
   </View>
@@ -307,7 +308,13 @@ export const useToast = () => useContext(ToastContext);
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<{ msg: string; error: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { userToken } = useAuth();
+  const signedIn = useRef(false);
+  signedIn.current = !!userToken;
+  useEffect(() => { if (!userToken) setToast(null); }, [userToken]);
   const show = useCallback((msg: string, error = false) => {
+    // a request that was still running at sign out must not complain on the login page
+    if (error && !signedIn.current) return;
     if (timer.current) clearTimeout(timer.current);
     setToast({ msg, error });
     timer.current = setTimeout(() => setToast(null), 3500);
@@ -329,33 +336,33 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
 export const s = StyleSheet.create({
   pageHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  title: { fontSize: 22, fontWeight: '600', color: C.text, letterSpacing: -0.2 },
+  title: { fontSize: 28, fontWeight: '600', color: C.text, letterSpacing: -0.6 },
   subtitle: { color: C.muted, fontSize: 14, lineHeight: 20 },
-  card: { backgroundColor: C.white, borderRadius: R.card, borderWidth: 1, borderColor: C.border, overflow: 'hidden' },
-  cardHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border },
-  cardTitle: { fontSize: 15, fontWeight: '600', color: C.text },
+  card: { paddingTop: 12 },
+  cardHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingVertical: 6 },
+  cardTitle: { fontSize: 17, fontWeight: '600', color: C.text, letterSpacing: -0.2 },
   btn: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', height: 40, paddingHorizontal: 14, borderRadius: R.control, borderWidth: 1 },
   btnSmall: { height: 32, paddingHorizontal: 10 },
   btnText: { fontWeight: '500', fontSize: 14 },
   label: { fontSize: 13, fontWeight: '500', color: C.body },
-  inputBox: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, borderWidth: 1, borderColor: C.strong, borderRadius: R.control, paddingHorizontal: 12, backgroundColor: C.white },
+  inputBox: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, borderBottomWidth: 1, borderBottomColor: C.strong },
   input: { flex: 1, alignSelf: 'stretch', color: C.text, fontSize: 14, minWidth: 0, outlineStyle: 'none' } as any,
-  segment: { flexDirection: 'row', borderWidth: 1, borderColor: C.strong, borderRadius: R.control, overflow: 'hidden', backgroundColor: C.white },
-  segmentItem: { height: 34, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  segment: { flexDirection: 'row', gap: 18 },
+  segmentItem: { height: 32, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
   option: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 6 },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', backgroundColor: C.border, gap: 1, borderWidth: 1, borderColor: C.border, borderRadius: R.card, overflow: 'hidden' },
-  stat: { flexGrow: 1, flexBasis: 160, backgroundColor: C.white, padding: 16, gap: 4 },
-  statValue: { fontSize: 22, fontWeight: '600', color: C.text, letterSpacing: -0.2 },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 32, rowGap: 20, paddingVertical: 8 },
+  stat: { flexGrow: 1, flexBasis: 140, gap: 4 },
+  statValue: { fontSize: 28, fontWeight: '500', color: C.text, letterSpacing: -0.6 },
   hint: { fontSize: 12, color: C.muted, lineHeight: 17 },
-  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, alignSelf: 'flex-start' },
-  tr: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: C.border, paddingHorizontal: 8 },
-  listRow: { padding: 16, gap: 8, borderBottomWidth: 1, borderBottomColor: C.border },
+  badge: { alignSelf: 'flex-start' },
+  tr: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: C.border },
+  listRow: { paddingVertical: 16, gap: 8, borderBottomWidth: 1, borderBottomColor: C.border },
   listLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  cell: { paddingHorizontal: 8, paddingVertical: 10, justifyContent: 'center', minWidth: 0 },
+  cell: { paddingRight: 12, paddingVertical: 12, justifyContent: 'center', minWidth: 0 },
   th: { fontSize: 12, fontWeight: '500', color: C.muted },
   td: { fontSize: 13, color: C.body },
   strong: { fontSize: 13, color: C.text, fontWeight: '500' },
-  notice: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', borderWidth: 1, borderColor: C.border, backgroundColor: C.white, borderRadius: R.control, padding: 12 },
+  notice: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', paddingVertical: 4 },
   overlay: { flex: 1, backgroundColor: 'rgba(16,24,40,0.45)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: C.white, borderTopLeftRadius: 14, borderTopRightRadius: 14, maxHeight: '88%', overflow: 'hidden' },
   toastWrap: { position: 'absolute', left: 16, right: 16, bottom: 76, alignItems: 'center', zIndex: 50 },
