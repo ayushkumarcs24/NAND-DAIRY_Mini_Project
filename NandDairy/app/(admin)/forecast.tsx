@@ -27,7 +27,7 @@ export default function Forecasts() {
   }, []);
 
   const top = <Segmented value={mode} onChange={setMode} options={[
-    { value: 'live', label: 'From your records' }, { value: 'study', label: 'SARIMAX study' },
+    { value: 'live', label: 'From your records' }, { value: 'study', label: 'Earlier study' },
   ]} />;
   if (mode === 'study') return <ForecastStudy top={top} />;
 
@@ -47,7 +47,11 @@ export default function Forecasts() {
   const total = next.reduce((a, b) => a + b, 0);
   const value = (v: number) => view === 'price' ? `₹${num(v, 2)}` : `${num(v)} L`;
   const past: number[] = m.history.values.slice(-45);
-  const methods = Object.keys(m.metrics);
+  // SARIMAX models first, then the simple methods they are compared with
+  const methods = Object.keys(m.metrics).sort((a, b) => Number(b.startsWith('SARIMAX')) - Number(a.startsWith('SARIMAX')) || a.length - b.length);
+  const about = m.model_run
+    ? `${m.best_method} is used above, run on ${fmtDate(m.model_run)}.${m.simple_best ? ` On this data the ${m.simple_best} had a smaller error.` : ''} Lower is better.`
+    : `${m.best_method} had the smallest error, so it is used above. Lower is better.`;
 
   return shell(
     <>
@@ -63,11 +67,12 @@ export default function Forecasts() {
         { label: 'Days of records used', value: num(m.days_used), hint: `Up to ${fmtDate(m.last_data_date)}` },
       ]} />
 
+      {!m.model_run && <Notice text="SARIMAX and XGBoost have not been run on the latest records, so a simpler method is shown. Run ml/live_forecast.py." />}
       {view === 'demand' && m.metrics[m.best_method].MAE > 0.5 * (total / days) && (
         <Notice text="Orders change a lot from day to day, so treat this demand forecast as rough." />
       )}
 
-      <Card title="Recorded and predicted" description={`Worked out now from ${info.from}`}>
+      <Card title="Recorded and predicted" description={`${m.model_run ? `${m.best_method} forecast` : 'Worked out now'} from ${info.from}`}>
         <Chart unit={info.unit} dp={info.dp} dates={[...m.history.dates.slice(-45), ...dates]} series={[
           { name: 'Recorded', color: C.text, values: [...past, ...dates.map(() => null)] },
           { name: 'Predicted', color: C.primary, dashed: true, values: [...Array(past.length - 1).fill(null), past[past.length - 1], ...next] },
@@ -85,7 +90,7 @@ export default function Forecasts() {
         </Card>
       )}
 
-      <Card title="Method comparison" description={`${m.best_method} had the smallest error, so it is used above. Lower is better.`} flush>
+      <Card title="Method comparison" description={about} flush>
         <Table rows={methods} selected={methods.indexOf(m.best_method)} minWidth={440} columns={[
           { title: 'Method', flex: 2, render: k => <Text style={s.strong}>{k}</Text> },
           { title: 'MAE', right: true, render: k => m.metrics[k].MAE },

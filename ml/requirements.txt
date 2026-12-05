@@ -2,3 +2,5 @@ pandas
 numpy
 statsmodels
 xgboost
+psycopg2-binary
+scikit-learn

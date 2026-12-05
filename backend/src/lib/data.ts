@@ -1,6 +1,34 @@
 // Series read straight from the records entered in the app
 import { pool } from '../db/pool';
-import { model, addDays, daysBetween } from './forecast';
+import { model, addDays, daysBetween, Model } from './forecast';
+
+export type Forecast = Model & { model_run?: string; order?: number[]; simple_best?: string };
+
+/* Use the SARIMAX and XGBoost results saved by ml/live_forecast.py, if they were made from
+   records no more than a week older than the latest ones. The simple methods stay in the
+   comparison, so it is visible when one of them does better. */
+async function withStudy(series: string, m: Model | null): Promise<Forecast | null> {
+  if (!m) return m;
+  const found = await pool.query('SELECT result FROM model_forecasts WHERE series = $1', [series])
+    .catch(() => ({ rows: [] as any[] }));
+  const r = found.rows[0]?.result;
+  if (!r) return m;
+  const age = daysBetween(r.last_data_date, m.last_data_date);
+  const at = r.future_dates.indexOf(m.future_dates[0]);
+  if (age < 0 || age > 7 || at < 0 || at + m.future_dates.length > r.future_dates.length) return m;
+  const names = Object.keys(r.metrics);
+  const best = names.reduce((a, b) => (r.metrics[b].RMSE < r.metrics[a].RMSE ? b : a));
+  const simple = m.best_method;
+  return {
+    ...m,
+    metrics: { ...r.metrics, ...m.metrics },
+    future: { ...Object.fromEntries(names.map(k => [k, r.future[k].slice(at, at + m.future_dates.length)])), ...m.future },
+    best_method: best,
+    simple_best: m.metrics[simple].RMSE < r.metrics[best].RMSE ? simple : undefined,
+    model_run: r.run_date,
+    order: r.order,
+  };
+}
 
 export const TODAY = `(NOW() AT TIME ZONE 'Asia/Kolkata')::date`;
 export const IST_DAY = (col: string) => `((${col} + INTERVAL '5 hours 30 minutes')::date)`;
@@ -48,8 +76,8 @@ export async function supply(day: string) {
   const usual = counts[Math.floor(counts.length / 2)] ?? 0;
   const full = rows.filter(r => r.n >= usual * 0.7);
   return {
-    milk: model(new Map(full.map(r => [r.d, r.litres])), { today: day }),
-    price: model(new Map(full.filter(r => r.rate).map(r => [r.d, r.rate])), { today: day, dp: 2 }),
+    milk: await withStudy('milk', model(new Map(full.map(r => [r.d, r.litres])), { today: day })),
+    price: await withStudy('price', model(new Map(full.filter(r => r.rate).map(r => [r.d, r.rate])), { today: day, dp: 2 })),
     leftOut: rows.length - full.length,
   };
 }
@@ -72,7 +100,7 @@ export async function demand(day: string, list: Product[]) {
     for (let d = first; d < day; d = addDays(d, 1)) litres.set(d, 0);   // no order means no demand
     past.forEach(r => litres.set(r.d, litres.get(r.d)! + r.qty * (milkOf.get(r.id) ?? 0)));
   }
-  const forecast = model(litres, { today: day });
+  const forecast = await withStudy('demand', model(litres, { today: day }));
   // Each product's share comes from its recent orders; the total moves up or down with
   // the demand forecast for the coming week, by half at most.
   const recent = [...rate].reduce((a, [id, r]) => a + r * (milkOf.get(id) ?? 0), 0);

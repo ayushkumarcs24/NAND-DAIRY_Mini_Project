@@ -6,3 +6,4 @@ dist/
 _to_delete/
 __pycache__/
 local-users.json
+.venv/
